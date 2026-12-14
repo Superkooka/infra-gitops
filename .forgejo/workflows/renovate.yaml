@@ -9,7 +9,7 @@ jobs:
   renovate:
     runs-on: docker
     container:
-      image: renovate/renovate:44.14.12-full@sha256:2dc96cd8ccd019b3aabbcff7d7894c05796db4cb98ed428611338bfa8d93c39f
+      image: renovate/renovate:45.34.3-full@sha256:6ad9899b183fa5e74eac7128dfd2489aaed0eb428c8fbc1be6ba84db8867b585
 
     steps:
       - name: Run Renovate
