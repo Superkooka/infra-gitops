@@ -8,16 +8,22 @@ on:
 jobs:
   renovate:
     runs-on: docker
+    container:
+      image: renovate/renovate:44.14.12-full@sha256:2dc96cd8ccd019b3aabbcff7d7894c05796db4cb98ed428611338bfa8d93c39f
 
     steps:
       - name: Run Renovate
-        uses: docker://renovate/renovate:44.14.12-full@sha256:2dc96cd8ccd019b3aabbcff7d7894c05796db4cb98ed428611338bfa8d93c39f
+        shell: bash
         env:
-          RENOVATE_PLATFORM: gitea
+          RENOVATE_PLATFORM: forgejo
           RENOVATE_ENDPOINT: https://forge.superkooka.com/api/v1
           RENOVATE_TOKEN: ${{ secrets.RENOVATE }}
           RENOVATE_REPOSITORIES: ${{ forgejo.repository }}
           GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
+
+          # JSON log, read back below. Renovate lowercases this path.
+          RENOVATE_LOG_FILE: /tmp/renovate-log.ndjson
+          RENOVATE_LOG_FILE_LEVEL: info
 
           # Should be a read only token
           RENOVATE_HOST_RULES: |
@@ -29,3 +35,36 @@ jobs:
                 "password": "${{ secrets.WRITE_PACKAGE }}"
               }
             ]
+        run: |
+          rc=0
+          renovate || rc=$?
+
+          # Renovate exits 0 when it skips a repository (forbidden, disabled,
+          # archived, not found...): it only logs it at info level. Fail the
+          # job unless every repository was actually processed.
+          node - "$RENOVATE_LOG_FILE" <<'EOF' || rc=1
+          const fs = require('node:fs');
+          const lines = fs.readFileSync(process.argv[2], 'utf8').split('\n');
+          const finished = lines
+            .filter(Boolean)
+            .map((line) => { try { return JSON.parse(line); } catch { return {}; } })
+            .filter((entry) => entry.msg === 'Repository finished');
+
+          if (finished.length === 0) {
+            console.error('::error::Renovate did not process any repository');
+            process.exit(1);
+          }
+
+          let failed = false;
+          for (const { repository, result, status } of finished) {
+            if (status === 'activated' || status === 'onboarded') {
+              console.log(`${repository}: ${result} (${status})`);
+            } else {
+              console.error(`::error::${repository}: Renovate did not run, result "${result}", status "${status}"`);
+              failed = true;
+            }
+          }
+          process.exit(failed ? 1 : 0);
+          EOF
+
+          exit "$rc"
