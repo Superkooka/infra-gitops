@@ -10,7 +10,7 @@ data:
     [server]
     pages = "tcp/0.0.0.0:3000"
     metrics = "tcp/0.0.0.0:3002"
-    caddy = "-"
+    proxy = "-"
 
     [[wildcard]]
     domain = "pages.forge.superkooka.com"
