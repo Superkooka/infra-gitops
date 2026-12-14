@@ -18,8 +18,8 @@ spec:
   values:
     operator:
       image:
-        # renovate: datasource=docker depName=ghcr.io/superkooka/light-k8s-postgres-operator
-        tag: "1.0.0-alpha.3"
+        repository: ghcr.io/superkooka/light-k8s-postgres-operator
+        tag: "1.0.0-alpha.3@sha256:558f7f1c37383311b9b53b1b62a9ab8fe804379ba45b158eaae25ab8e19ddc4e"
       namespace: database
 
     postgresql:

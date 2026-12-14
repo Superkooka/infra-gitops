@@ -32,12 +32,23 @@
   },
 
   // --- FluxCD: OCIRepository, HelmRepository, HelmRelease.spec.chart ---
+  // Also reads image overrides in HelmRelease.spec.values when repository and
+  // tag are in the same block. Pin them as `tag: 1.2.3@sha256:...` so the
+  // digest is updated together with the tag.
   "flux": {
     "managerFilePatterns": [
       "/(^|/)(apps|infrastructure)/.+\\.ya?ml$/"
     ]
   },
 
+  // --- Image overrides with a separate `digest:` key ---
+  // For charts that do not accept `tag@digest` (e.g. forgejo, which appends
+  // `-rootless` after the tag). The flux manager ignores that key: mark the
+  // tag, and disable the flux duplicate in packageRules.
+  //
+  //   # renovate: datasource=docker depName=code.forgejo.org/forgejo/forgejo
+  //   tag: 1.2.3
+  //   digest: sha256:...
   "customManagers": [
     {
       "customType": "regex",
@@ -45,7 +56,7 @@
         "/(^|/)(apps|infrastructure)/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*tag:\\s*[\"']?(?<currentValue>[\\w.\\-]+)[\"']?"
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*tag:\\s*[\"']?(?<currentValue>[\\w.\\-]+)[\"']?\\s*\\n\\s*digest:\\s*[\"']?(?<currentDigest>sha256:[a-f0-9]{64})[\"']?"
       ],
       "datasourceTemplate": "{{{datasource}}}",
       "versioningTemplate": "docker"
@@ -53,6 +64,12 @@
   ],
 
   "packageRules": [
+    {
+      // Handled by the regex manager, which also updates the `digest:` key.
+      "matchManagers": ["flux"],
+      "matchDepNames": ["code.forgejo.org/forgejo/forgejo"],
+      "enabled": false
+    },
     {
       "matchManagers": ["custom.regex"],
       "pinDigests": false

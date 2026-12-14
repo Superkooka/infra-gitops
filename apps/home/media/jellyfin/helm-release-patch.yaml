@@ -5,9 +5,6 @@ metadata:
   namespace: media
 spec:
   values:
-    image:
-      tag: 10.11.6
-
     jellyfin:
       env:
       - name: JELLYFIN_CONFIG_DIR
