@@ -17,9 +17,9 @@ jobs:
         env:
           RENOVATE_PLATFORM: forgejo
           RENOVATE_ENDPOINT: https://forge.superkooka.com/api/v1
-          RENOVATE_TOKEN: ${{ secrets.RENOVATE }}
+          RENOVATE_TOKEN: ${{ secrets.TOKEN_RENOVATE }}
           RENOVATE_REPOSITORIES: ${{ forgejo.repository }}
-          GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
+          GITHUB_COM_TOKEN: ${{ secrets.TOKEN_RENOVATE_GITHUB_COM }}
 
           # JSON log, read back below. Renovate lowercases this path.
           RENOVATE_LOG_FILE: /tmp/renovate-log.ndjson
@@ -32,7 +32,7 @@ jobs:
                 "matchHost": "forge.superkooka.com",
                 "hostType": "docker",
                 "username": "${{ forgejo.actor }}",
-                "password": "${{ secrets.WRITE_PACKAGE }}"
+                "password": "${{ secrets.TOKEN_RENOVATE_READ_PACKAGE }}"
               }
             ]
         run: |
