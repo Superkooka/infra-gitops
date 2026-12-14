@@ -28,11 +28,12 @@ spec:
         exposedPort: 2022
         protocol: TCP
 
+      # Forgejo git over SSH (git@forge.superkooka.com)
       ssh:
         port: 2023
         expose:
           default: true
-        exposedPort: 2023
+        exposedPort: 22
         protocol: TCP
 
       # A TCP and a UDP port must never share the same `port` in the same
