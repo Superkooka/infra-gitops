@@ -40,9 +40,6 @@ spec:
       - name: media-raid
         hostPath:
           path: /mnt/md0
-      - name: media-hdd
-        hostPath:
-          path: /media/temp
 
     volumeMounts:
       - name: cache
@@ -53,5 +50,3 @@ spec:
         mountPath: /var/log/jellyfin
       - name: media-raid
         mountPath: /mnt/md0
-      - name: media-hdd
-        mountPath: /media/temp
