@@ -14,6 +14,11 @@
   "semanticCommitScope": "deps",
 
   "minimumReleaseAge": "7 days",
+  // Some registries (code.forgejo.org, data.forgejo.org, codeberg.org, ghcr.io
+  // images...) give no release timestamp: with the default
+  // `timestamp-required`, their updates stay pending forever. Apply the age
+  // only when the timestamp is known.
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
 
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
