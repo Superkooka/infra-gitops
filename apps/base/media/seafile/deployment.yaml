@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: seafile
-          image: seafileltd/seafile-mc:13.0.28@sha256:b0c90832126bf432db908449f1bb450211e6bbf75a2193bab3399e2a9636eccf
+          image: seafileltd/seafile-mc:14.0.11@sha256:7b809052450067bb5c508600409db261d3d498971b77c8ecd647ccaf079323f3
           ports:
             - containerPort: 80
           env:
