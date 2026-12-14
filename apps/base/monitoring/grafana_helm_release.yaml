@@ -5,24 +5,16 @@ metadata:
   namespace: monitoring
 spec:
   interval: 5m
-  chart:
-    spec:
-      chart: grafana
-      sourceRef:
-        kind: HelmRepository
-        name: grafana-helm-repository
-        namespace: flux-system
-      interval: 1m
+  chartRef:
+    kind: OCIRepository
+    name: grafana-helm-repository
+    namespace: flux-system
   values:
-    image:
-      tag: 12.3.3
     deploymentStrategy:
       type: Recreate
     persistence:
       type: pvc
       enabled: true
-    rbac:
-      pspEnabled: false
     grafana.ini:
       plugins:
-          enabled: false
+        enabled: false

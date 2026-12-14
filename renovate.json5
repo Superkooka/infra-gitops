@@ -21,7 +21,7 @@
     "labels": ["security"],
     "dependencyDashboardApproval": false,
     "schedule": ["at any time"],
-    "prPriority": 10
+    "minimumReleaseAge": null
   },
 
   // --- Deployments/StatefulSets/... (discord-quote-bot) ---
@@ -72,13 +72,6 @@
     {
       "matchUpdateTypes": ["patch"],
       "minimumReleaseAge": "0 days"
-    },
-    {
-      "matchDatasources": ["osv"],
-      "groupName": null,
-      "minimumReleaseAge": "0 days",
-      "prPriority": 10,
-      "labels": ["security"]
     },
     {
       "matchManagers": ["flux"],
