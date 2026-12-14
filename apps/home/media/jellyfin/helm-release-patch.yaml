@@ -29,8 +29,9 @@ spec:
         enabled: false
 
     volumes:
-      - name: cache
-        medium: Memory
+      - name: memory-cache
+        emptyDir:
+          medium: Memory
       - name: data
         persistentVolumeClaim:
           claimName: jellyfin-data-pvc
@@ -42,7 +43,7 @@ spec:
           path: /mnt/md0
 
     volumeMounts:
-      - name: cache
+      - name: memory-cache
         mountPath: /var/cache/jellyfin
       - name: data
         mountPath: /var/lib/jellyfin
