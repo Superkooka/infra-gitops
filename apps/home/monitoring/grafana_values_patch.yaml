@@ -16,6 +16,8 @@ spec:
 
   values:
     grafana.ini:
+      users:
+        default_theme: light
       server:
         domain: grafana.superkooka.com
         root_url: "%(protocol)s://%(domain)s"

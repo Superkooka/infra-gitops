@@ -24,8 +24,11 @@ spec:
             namespaces:
               names: [forge]
         relabel_configs:
-          - source_labels: [__meta_kubernetes_service_name]
+          # The other container ports of the pod (SSH) are discovered too
+          - source_labels:
+              - __meta_kubernetes_service_name
+              - __meta_kubernetes_endpointslice_port_name
             action: keep
-            regex: forgejo-http
+            regex: forgejo-http;http
           - source_labels: [__meta_kubernetes_namespace]
             target_label: namespace

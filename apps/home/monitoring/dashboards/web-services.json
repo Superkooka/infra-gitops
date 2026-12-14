@@ -402,7 +402,13 @@
             "sum"
           ],
           "fields": ""
-        }
+        },
+        "sortBy": [
+          {
+            "displayName": "Status",
+            "desc": false
+          }
+        ]
       },
       "id": 2,
       "gridPos": {

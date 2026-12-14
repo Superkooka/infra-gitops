@@ -565,14 +565,14 @@
     {
       "type": "table",
       "title": "Volumes",
-      "description": "Note: Longhorn counts written blocks, so a volume can look fuller than inside the pod.",
+      "description": "Health is only known when the volume is in use. Used is the written blocks, so it can be more than what the pod sees. Backups run weekly.",
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "longhorn_volume_robustness",
+          "expr": "max by (pvc_namespace, pvc) ((longhorn_volume_state{state=\"attached\"} == 1) * 1 or (longhorn_volume_state{state=\"detached\"} == 1) * 2 or (longhorn_volume_state == 1) * 3)",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -584,7 +584,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "longhorn_volume_actual_size_bytes",
+          "expr": "max by (pvc_namespace, pvc) ((longhorn_volume_robustness{state=\"healthy\"} == 1) * 1 or (longhorn_volume_robustness{state=\"degraded\"} == 1) * 2 or (longhorn_volume_robustness{state=\"faulted\"} == 1) * 3 or (longhorn_volume_robustness == 1) * 0)",
           "refId": "B",
           "legendFormat": "__auto",
           "instant": true,
@@ -596,7 +596,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "longhorn_volume_capacity_bytes",
+          "expr": "max by (pvc_namespace, pvc) (longhorn_volume_actual_size_bytes)",
           "refId": "C",
           "legendFormat": "__auto",
           "instant": true,
@@ -608,8 +608,32 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes",
+          "expr": "max by (pvc_namespace, pvc) (longhorn_volume_capacity_bytes)",
           "refId": "D",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * max by (pvc_namespace, pvc) (longhorn_volume_actual_size_bytes) / max by (pvc_namespace, pvc) (longhorn_volume_capacity_bytes)",
+          "refId": "E",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - (max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at) > 0)",
+          "refId": "F",
           "legendFormat": "__auto",
           "instant": true,
           "range": false,
@@ -630,7 +654,9 @@
               "Value #A": true,
               "Value #B": true,
               "Value #C": true,
-              "Value #D": true
+              "Value #D": true,
+              "Value #E": true,
+              "Value #F": true
             },
             "indexByName": {
               "pvc_namespace": 0,
@@ -638,15 +664,19 @@
               "Value #A": 2,
               "Value #B": 3,
               "Value #C": 4,
-              "Value #D": 5
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7
             },
             "renameByName": {
               "pvc_namespace": "Namespace",
               "pvc": "Volume",
-              "Value #A": "Health",
-              "Value #B": "Used",
-              "Value #C": "Size",
-              "Value #D": "Used %"
+              "Value #A": "State",
+              "Value #B": "Health",
+              "Value #C": "Used",
+              "Value #D": "Size",
+              "Value #E": "Used %",
+              "Value #F": "Last backup"
             }
           }
         },
@@ -675,39 +705,52 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "In use",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "2": {
+                        "text": "Not used (detached)",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "3": {
+                        "text": "Changing",
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Health"
             },
             "properties": [
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "orange",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 1
-                    },
-                    {
-                      "color": "red",
-                      "value": 2
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
+                  "type": "color-text"
                 }
               },
               {
@@ -717,19 +760,23 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "Unknown",
+                        "text": "-",
+                        "color": "text",
                         "index": 0
                       },
                       "1": {
                         "text": "Healthy",
+                        "color": "green",
                         "index": 1
                       },
                       "2": {
                         "text": "Degraded",
+                        "color": "orange",
                         "index": 2
                       },
                       "3": {
                         "text": "Faulted",
+                        "color": "red",
                         "index": 3
                       }
                     }
@@ -821,6 +868,50 @@
                 "value": 0
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last backup"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "dtdurations"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 691200
+                    },
+                    {
+                      "color": "red",
+                      "value": 1296000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
           }
         ]
       },
@@ -833,7 +924,13 @@
             "sum"
           ],
           "fields": ""
-        }
+        },
+        "sortBy": [
+          {
+            "displayName": "Used %",
+            "desc": true
+          }
+        ]
       },
       "id": 9,
       "gridPos": {

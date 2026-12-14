@@ -220,7 +220,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(gotk_resource_info{ready!=\"True\"}) or vector(0)",
+          "expr": "count(gotk_resource_info{ready=~\"False|Unknown\"}) or vector(0)",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -489,7 +489,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(longhorn_volume_robustness != 1) or vector(0)",
+          "expr": "count(longhorn_volume_robustness{state=~\"degraded|faulted\"} == 1) or vector(0)",
           "refId": "A",
           "legendFormat": "__auto"
         }

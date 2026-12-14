@@ -133,7 +133,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(gotk_resource_info{ready=\"True\"}) or vector(0)",
+          "expr": "count(gotk_resource_info{ready=~\"True|\"}) or vector(0)",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -195,7 +195,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(gotk_resource_info{ready!=\"True\"}) or vector(0)",
+          "expr": "count(gotk_resource_info{ready=~\"False|Unknown\"}) or vector(0)",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -393,7 +393,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (customresource_kind) (gotk_resource_info{ready!=\"True\"})",
+          "expr": "count by (customresource_kind) (gotk_resource_info{ready=~\"False|Unknown\"})",
           "refId": "A",
           "legendFormat": "{{customresource_kind}}"
         }
@@ -527,6 +527,17 @@
                 "id": "mappings",
                 "value": [
                   {
+                    "type": "special",
+                    "options": {
+                      "match": "empty",
+                      "result": {
+                        "text": "Ready (no status)",
+                        "color": "green",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
                     "type": "value",
                     "options": {
                       "True": {
@@ -561,7 +572,13 @@
             "sum"
           ],
           "fields": ""
-        }
+        },
+        "sortBy": [
+          {
+            "displayName": "Status",
+            "desc": false
+          }
+        ]
       },
       "id": 7,
       "gridPos": {
@@ -598,7 +615,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds - time()) / 86400",
+          "expr": "max by (namespace, name) ((certmanager_certificate_expiration_timestamp_seconds - time()) / 86400)",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -610,7 +627,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "certmanager_certificate_ready_status{condition=\"True\"}",
+          "expr": "max by (namespace, name) (certmanager_certificate_ready_status{condition=\"True\"})",
           "refId": "B",
           "legendFormat": "__auto",
           "instant": true,
@@ -784,7 +801,13 @@
             "sum"
           ],
           "fields": ""
-        }
+        },
+        "sortBy": [
+          {
+            "displayName": "Days left",
+            "desc": false
+          }
+        ]
       },
       "id": 9,
       "gridPos": {

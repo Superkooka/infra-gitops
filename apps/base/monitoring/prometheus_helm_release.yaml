@@ -228,8 +228,10 @@ spec:
             namespaces:
               names: [longhorn]
         relabel_configs:
-          - source_labels: [__meta_kubernetes_service_name]
+          - source_labels:
+              - __meta_kubernetes_service_name
+              - __meta_kubernetes_endpointslice_port_name
             action: keep
-            regex: longhorn-backend
+            regex: longhorn-backend;manager
           - source_labels: [__meta_kubernetes_pod_node_name]
             target_label: node
