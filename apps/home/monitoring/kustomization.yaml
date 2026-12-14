@@ -2,8 +2,30 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base/monitoring
+  - grafana-admin-secret.yaml
+  - forgejo-metrics-token-secret.yaml
 patches:
   - path: grafana_values_patch.yaml
     target:
       kind: HelmRelease
       name: grafana-helm-release
+  - path: prometheus_values_patch.yaml
+    target:
+      kind: HelmRelease
+      name: prometheus-helm-release
+# No hash suffix: the grafana chart uses the ConfigMap name as is
+# (dashboardsConfigMaps)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: grafana-dashboards
+    namespace: monitoring
+    files:
+      - dashboards/overview.json
+      - dashboards/web-services.json
+      - dashboards/forgejo.json
+      - dashboards/miniflux.json
+      - dashboards/dns.json
+      - dashboards/storage.json
+      - dashboards/gitops.json
+      - dashboards/gpu-jellyfin.json

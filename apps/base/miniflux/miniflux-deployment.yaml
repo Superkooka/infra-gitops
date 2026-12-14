@@ -16,6 +16,9 @@ spec:
     metadata:
       labels:
         app: miniflux
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
     spec:
       containers:
         - name: miniflux
@@ -28,6 +31,12 @@ spec:
               value: "1"
             - name: TRUSTED_REVERSE_PROXY_NETWORKS
               value: "10.42.0.0/16,10.43.0.0/16"
+            # Through Traefik the real client IP is used, so /metrics is
+            # refused from outside the cluster
+            - name: METRICS_COLLECTOR
+              value: "1"
+            - name: METRICS_ALLOWED_NETWORKS
+              value: "10.42.0.0/16"
           resources:
             requests:
               cpu: 50m

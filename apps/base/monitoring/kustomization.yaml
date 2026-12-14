@@ -4,3 +4,5 @@ resources:
   - namespace.yaml
   - grafana_helm_release.yaml
   - grafana_ingress.yaml
+  - prometheus_helm_release.yaml
+  - blackbox_exporter_helm_release.yaml

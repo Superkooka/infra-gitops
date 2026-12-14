@@ -41,5 +41,8 @@ data:
       format: text
 
     prometheus:
-      enable: false
-      # path: /metrics
+      enable: true
+      path: /metrics
+      # Queries come through Traefik, so the client IP is always the
+      # Traefik pod: the label is useless
+      enableClientLabel: false

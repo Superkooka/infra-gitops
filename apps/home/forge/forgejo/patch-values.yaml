@@ -37,6 +37,11 @@ spec:
       name: forgejo-admin-user-secret
       valuesKey: email
       targetPath: gitea.admin.email
+    # Token needed on /metrics (without it, /metrics is public through the Ingress)
+    - kind: Secret
+      name: forgejo-metrics-token-secret
+      valuesKey: token
+      targetPath: gitea.config.metrics.TOKEN
 
   values:
     persistence:
@@ -66,6 +71,8 @@ spec:
           MERGES: pubkey, twofa
         lfs:
           PATH: /data/git/lfs
+        metrics:
+          ENABLED: true
     signing:
       enabled: true
       gpgHome: /data/git/.gnupg

@@ -4,6 +4,7 @@ resources:
   - jetstack.yaml
   - forgejo.yaml
   - grafana.yaml
+  - prometheus-community.yaml
   - jellyfin.yaml
   - nvidia.yaml
   - longhorn.yaml

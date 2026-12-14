@@ -5,7 +5,8 @@
 - [ ] Backup database
 - [x] Serveur RustFS
 
-- [ ] Monitoring Stack (Grafana, Loki, Prometheus, Alert Manager)
+- [x] Monitoring Stack (Grafana, Prometheus)
+- [ ] Logs (Loki) and alerts (Alertmanager)
 
 - [ ] Gotify
 - [ ] Keycloak

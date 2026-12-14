@@ -19,7 +19,10 @@ spec:
       labels:
         app: blocky
       annotations:
-        config-hash: "v1"
+        # Change this value to restart the pods after a config change
+        config-hash: "v2"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4000"
     spec:
       dnsPolicy: Default
       securityContext:
@@ -38,9 +41,9 @@ spec:
             - name: dns-tcp
               containerPort: 53
               protocol: TCP
-            # - name: http
-            #   containerPort: 4000
-            #   protocol: TCP
+            - name: http
+              containerPort: 4000
+              protocol: TCP
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,0 +1,31 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus-helm-release
+  namespace: monitoring
+spec:
+  values:
+    server:
+      # Same token as forgejo-metrics-token-secret in the forge namespace
+      extraSecretMounts:
+        - name: forgejo-metrics-token
+          mountPath: /etc/secrets/forgejo
+          secretName: forgejo-metrics-token-secret
+          readOnly: true
+
+    scrapeConfigs:
+      # Own job because annotations can not send the token
+      forgejo:
+        authorization:
+          type: Bearer
+          credentials_file: /etc/secrets/forgejo/token
+        kubernetes_sd_configs:
+          - role: endpointslice
+            namespaces:
+              names: [forge]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_name]
+            action: keep
+            regex: forgejo-http
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace

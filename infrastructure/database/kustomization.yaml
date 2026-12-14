@@ -4,3 +4,4 @@ resources:
   - namespace.yaml
   - postgresql/volume.yaml
   - postgresql/operator-helm-release.yaml
+  - postgresql/exporter.yaml

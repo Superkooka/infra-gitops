@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - nvidia_helmrelease.yaml
+  - gpu-exporter.yaml

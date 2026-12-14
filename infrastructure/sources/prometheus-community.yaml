@@ -1,0 +1,31 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: prometheus-helm-repository
+  namespace: flux-system
+spec:
+  interval: 1h
+  # https://github.com/prometheus-community/helm-charts/pkgs/container/charts%2Fprometheus
+  url: oci://ghcr.io/prometheus-community/charts/prometheus
+  ref:
+    tag: 31.2.0
+    digest: sha256:c5a86493ee8a952737a4a21b830de30ded1494388b8d009e006d8b21522d5157
+  # https://github.com/fluxcd/source-controller/issues/1932
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: blackbox-exporter-helm-repository
+  namespace: flux-system
+spec:
+  interval: 1h
+  # https://github.com/prometheus-community/helm-charts/pkgs/container/charts%2Fprometheus-blackbox-exporter
+  url: oci://ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter
+  ref:
+    tag: 12.1.1
+    digest: sha256:9536d84f1201112e9e7797c83034663446f57c03475ac8f3df915057d7d3c908
+  # https://github.com/fluxcd/source-controller/issues/1932
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
