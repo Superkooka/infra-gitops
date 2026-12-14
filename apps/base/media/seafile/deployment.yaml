@@ -60,7 +60,7 @@ spec:
             - "1"
 
         - name: memcached
-          image: memcached:1.6.45@sha256:eeb9eaa939ffaa2304899674c9e88a9247ec8e5e40e424a892df7b09914bd2ec
+          image: memcached:1.6.46@sha256:bb8bea16b4cd536df6d0953ee213ab00efcc9a054b3119992a7f57ba13aa91ff
           ports:
             - containerPort: 11211
           args:
