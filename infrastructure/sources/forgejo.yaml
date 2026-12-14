@@ -8,8 +8,8 @@ spec:
   # https://code.forgejo.org/forgejo-helm/-/packages/container/forgejo/17.1.1
   url: oci://data.forgejo.org/forgejo-helm/forgejo
   ref:
-    tag: 17.1.7
-    digest: sha256:f5044e73361f5991978f1bc281a570bf893fd0f468e7d76274a7853eb27428cf
+    tag: 17.3.4
+    digest: sha256:2a8488a2a887708cc84ba5fa93a22ffc28d348710db3761ac0df515a366c22e6
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
