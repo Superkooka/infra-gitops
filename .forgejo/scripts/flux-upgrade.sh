@@ -107,7 +107,7 @@ plan() {
     if semver_gt "$same_minor" "$CURRENT"; then
       target=$same_minor
     else
-      next_minor=$(while read -r tag; do semver_gt "$tag" "$CURRENT" && minor_of "$tag"; done <<<"$releases" \
+      next_minor=$(while read -r tag; do if semver_gt "$tag" "$CURRENT"; then minor_of "$tag"; fi; done <<<"$releases" \
         | sort -uV | head -n1)
       [[ -n $next_minor ]] && target=$(grep -F "$next_minor." <<<"$releases" | tail -n1)
     fi
