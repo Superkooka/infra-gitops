@@ -8,8 +8,8 @@ spec:
   # https://github.com/prometheus-community/helm-charts/pkgs/container/charts%2Fprometheus
   url: oci://ghcr.io/prometheus-community/charts/prometheus
   ref:
-    tag: 31.2.0
-    digest: sha256:c5a86493ee8a952737a4a21b830de30ded1494388b8d009e006d8b21522d5157
+    tag: 31.3.0
+    digest: sha256:9da887fe394593add6f5b480f9478fac7f41cf3dea08145e60e92f745195f053
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
