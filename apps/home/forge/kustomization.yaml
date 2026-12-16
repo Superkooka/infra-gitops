@@ -14,6 +14,10 @@ resources:
   - forgejo-runner/personal-runner/configmap.yaml
   - forgejo-runner/personal-runner/deployment.yaml
   - forgejo-runner/personal-runner/runner-secret.yaml
+  - forgejo-runner/nix-runner/configmap.yaml
+  - forgejo-runner/nix-runner/volume.yaml
+  - forgejo-runner/nix-runner/deployment.yaml
+  - forgejo-runner/nix-runner/runner-secret.yaml
   - git-pages/ingress.yaml
   - git-pages/configmap.yaml
   - git-pages/volumes.yaml

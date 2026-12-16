@@ -1,0 +1,20 @@
+# Nix store of the runner. It only holds what can be downloaded or built again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nix-runner-store-pvc
+  namespace: forge
+  labels:
+    # A volume without any job gets those of the default group, the daily snapshot and the weekly
+    # backup: this one takes a group that has none.
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/no-backup: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      # A system is some 24 GiB. The flake update of nix-home keeps two, which share little when
+      # nixpkgs rebuilds everything, and needs room to build.
+      storage: 75Gi
