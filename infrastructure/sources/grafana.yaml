@@ -8,8 +8,8 @@ spec:
   # https://github.com/grafana-community/helm-charts/pkgs/container/helm-charts%2Fgrafana
   url: oci://ghcr.io/grafana-community/helm-charts/grafana
   ref:
-    tag: 15.1.0
-    digest: sha256:28001433c4f9d1811f68a1225b3491556ad4362ce9249406c96903e1767ecfde
+    tag: 15.3.0
+    digest: sha256:659abde8f41761764952d094c9664805418bc16abe9aa65776d606039e2e6123
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
