@@ -26,7 +26,7 @@ spec:
         # only what is missing: everything on a new volume, the new version after an update of the
         # image, otherwise nothing.
         - name: install-nix
-          image: docker.io/nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+          image: docker.io/nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
           imagePullPolicy: IfNotPresent
           command:
             - "sh"
@@ -49,7 +49,7 @@ spec:
 
         # An init container that keeps running: the runner starts once the daemon answers.
         - name: nix-daemon
-          image: docker.io/nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+          image: docker.io/nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
           imagePullPolicy: IfNotPresent
           restartPolicy: Always
           command:
