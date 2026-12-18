@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: attic
+  namespace: forge
+spec:
+  selector:
+    app: attic
+  ports:
+    # Port 80, for a Host header without a port: attic.forge.svc, in allowed-hosts.
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP

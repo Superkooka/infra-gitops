@@ -51,3 +51,7 @@ data:
     max-free = 26843545600
     # Two versions of a system have many identical files.
     auto-optimise-store = true
+
+    extra-substituters = https://attic.superkooka.com/wow-addons
+    extra-trusted-public-keys = wow-addons:DeyGEyDyDf1v5YO/+1YH7XftFjowtn36Ez7tuc5DRro=
+    netrc-file = /etc/nix-attic/netrc

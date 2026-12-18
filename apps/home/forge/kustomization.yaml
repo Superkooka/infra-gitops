@@ -18,6 +18,15 @@ resources:
   - forgejo-runner/nix-runner/volume.yaml
   - forgejo-runner/nix-runner/deployment.yaml
   - forgejo-runner/nix-runner/runner-secret.yaml
+  - forgejo-runner/nix-runner/attic-secret.yaml
+  - attic/secret.yaml
+  - attic/configmap.yaml
+  - attic/volume.yaml
+  - attic/deployment.yaml
+  - attic/service.yaml
+  - attic/ingress.yaml
+  - attic/caches-secret.yaml
+  - attic/job.yaml
   - git-pages/ingress.yaml
   - git-pages/configmap.yaml
   - git-pages/volumes.yaml

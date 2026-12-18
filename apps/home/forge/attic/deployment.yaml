@@ -1,0 +1,53 @@
+# Private, as it holds the zips of the WoW addons downloaded by hand, which are not ours to
+# redistribute. A token for a person:
+#   atticadm -f /etc/attic/server.toml make-token --sub <name> --validity 1y --pull <cache> --push <cache>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attic
+  namespace: forge
+spec:
+  replicas: 1
+  # Never two servers on the same SQLite database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: attic
+  template:
+    metadata:
+      labels:
+        app: attic
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: attic
+          image: ghcr.io/zhaofengli/attic:latest@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/etc/attic/server.toml", "--mode", "monolithic"]
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: attic-secret
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/attic
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: attic-configmap
+        - name: data
+          persistentVolumeClaim:
+            claimName: attic-data-pvc

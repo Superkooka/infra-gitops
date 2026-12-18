@@ -83,6 +83,9 @@ spec:
               subPath: nix-roots
             - name: nix-conf
               mountPath: /etc/nix-daemon
+            - name: nix-attic
+              mountPath: /etc/nix-attic
+              readOnly: true
           securityContext:
             privileged: true
 
@@ -155,3 +158,6 @@ spec:
         - name: runner-secret
           secret:
             secretName: nix-runner-secret
+        - name: nix-attic
+          secret:
+            secretName: nix-runner-attic
