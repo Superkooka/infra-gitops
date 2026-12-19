@@ -26,7 +26,9 @@ In this directory:
 
 `nix flake check` installs the disk layout of og-server in a virtual machine and boots it
 (`hosts/og-server/disko-test.nix`), and mirrors a repository then clones it through cgit
-(`modules/nixos/git-mirrors-test.nix`).
+(`modules/nixos/git-mirrors-test.nix`). The CI (`.forgejo/workflows/nix.yaml`) runs it at each push,
+with the format, statix and the build of og-server; the checks that boot a virtual machine are
+skipped while its runner has no KVM.
 
 The commands below need Nix with `nix-command` and `flakes` enabled, on any Linux.
 
