@@ -3,19 +3,61 @@
 #
 # Nothing of what the host lays out on the card nor runs: that stays in hosts/og-sentinel. Another
 # board for the same host replaces this file.
+#
+# The firmware partition of the image of nixpkgs for aarch64 (sd-image-aarch64.nix), for the Pi 4
+# only, without the profile of the installers it imports: its tools, and the support of ZFS, NTFS,
+# XFS... built for the kernel.
 {
-  lib,
   modulesPath,
   pkgs,
   ...
 }:
+let
+  firmware = "${pkgs.raspberrypifw}/share/raspberrypi/boot";
+  configTxt = pkgs.writeText "config.txt" ''
+    kernel=u-boot.bin
+
+    # Boot in 64-bit mode.
+    arm_64bit=1
+
+    # U-Boot needs it, whether the UART is used or not.
+    enable_uart=1
+
+    # Keeps the firmware from overwriting the framebuffer of the mainline kernel with its
+    # low-voltage or overtemperature warnings.
+    avoid_warnings=1
+
+    enable_gic=1
+    armstub=armstub8-gic.bin
+
+    disable_overscan=1
+
+    # Supported by newer board revisions.
+    arm_boost=1
+  '';
+in
 {
-  # The firmware partition of the Pi, U-Boot and extlinux.
-  imports = [ (modulesPath + "/installer/sd-card/sd-image-aarch64.nix") ];
+  # The image and its firmware partition, which this file fills.
+  imports = [ (modulesPath + "/installer/sd-card/sd-image.nix") ];
+
+  boot.loader.grub.enable = false;
+  boot.loader.generic-extlinux-compatible = {
+    enable = true;
+    # Each generation is a kernel and an initrd on the card.
+    configurationLimit = 5;
+  };
 
   boot.kernelPackages = pkgs.linuxPackages;
-  # Only the HDMI console: the serial ports of the image are for other boards.
-  boot.kernelParams = lib.mkForce [ "console=tty1" ];
-  # Each generation is a kernel and an initrd on the card.
-  boot.loader.generic-extlinux-compatible.configurationLimit = 5;
+  # Only the HDMI console.
+  boot.kernelParams = [ "console=tty1" ];
+
+  # Enabled by default in NixOS, for SSDs: the trim of an SD card is not worth it.
+  services.fstrim.enable = false;
+
+  sdImage.populateFirmwareCommands = ''
+    (cd ${firmware} && cp fixup4*.dat start4*.elf bcm2711-rpi-4-b.dtb $NIX_BUILD_TOP/firmware/)
+    cp ${pkgs.ubootRaspberryPiAarch64}/u-boot.bin firmware/u-boot.bin
+    cp ${pkgs.raspberrypi-armstubs}/armstub8-gic.bin firmware/armstub8-gic.bin
+    cp ${configTxt} firmware/config.txt
+  '';
 }

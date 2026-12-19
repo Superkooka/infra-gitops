@@ -11,7 +11,6 @@
       "/var/lib/nixos"
       # Timers, random seed, coredumps.
       "/var/lib/systemd"
-      "/var/lib/fwupd"
     ];
     files = [ "/etc/machine-id" ];
   };

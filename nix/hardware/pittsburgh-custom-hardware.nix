@@ -28,6 +28,11 @@
   ];
   boot.kernelModules = [ "kvm-amd" ];
 
+  # Firmware of the devices from the LVFS. Its timer only refreshes the metadata;
+  # updates are applied by hand, with `fwupdmgr update`.
+  services.fwupd.enable = true;
+  environment.persistence."/persist".directories = [ "/var/lib/fwupd" ];
+
   hardware.enableRedistributableFirmware = true;
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 

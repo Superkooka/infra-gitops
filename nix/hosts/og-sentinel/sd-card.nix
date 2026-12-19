@@ -54,7 +54,7 @@ in
 
   sdImage = {
     # Laid out as the mounts above expect: /boot, written by the image, and /persist.
-    populateRootCommands = lib.mkForce ''
+    populateRootCommands = ''
       mkdir -p ./files/boot ./files/persist ./files/log
       ${config.boot.loader.generic-extlinux-compatible.populateCmd} \
         -c ${config.system.build.toplevel} -d ./files/boot
