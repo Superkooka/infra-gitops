@@ -145,7 +145,7 @@ ls /mnt/old_roots
 
 ## og-sentinel
 
-A Raspberry Pi 4 on a 64 GB SD card. `/` is in memory, empty at each boot, the same reset as
+A Raspberry Pi 4 on a 128 GB SD card. `/` is in memory, empty at each boot, the same reset as
 og-server without the writes of a snapshot on the card. The card holds `/boot`, `/nix`, `/var/log`
 and `/persist`, where the mirrors are (`/var/lib/git-mirrors`). The builds of Nix are in memory
 too (`/nix/var/nix/builds`, a tmpfs of 4 GB of the 8): the card writes only what lands in the

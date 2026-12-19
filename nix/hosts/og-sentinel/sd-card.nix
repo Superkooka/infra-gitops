@@ -1,6 +1,6 @@
-# The 64 GB SD card, installed from the image of nixpkgs: the partition of the firmware of the board
-# (hardware/pi4-hardware.nix), then an ext4 partition that the bootloader reads, holding /boot, /nix,
-# /persist and the logs.
+# The 128 GB SD card, installed from the image of nixpkgs: the partition of the firmware of the
+# board (hardware/pi4-hardware.nix), then an ext4 partition that the bootloader reads, holding
+# /boot, /nix, /persist and the logs.
 #
 # / is in memory, empty at each boot: the same reset as og-server, without the writes of a snapshot
 # on the card. What survives is /nix, /boot, /var/log, and what is bind-mounted from /persist.
