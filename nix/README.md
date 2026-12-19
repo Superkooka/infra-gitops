@@ -8,7 +8,8 @@
 
 In this directory:
 
-- `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, the persistence of
+- `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, GitOps by comin
+  (`gitops.nix`), the persistence of
   the state across the reset of `/`.
 - `hardware/`: the machines under the hosts, only what their components need: drivers,
   firmware, kernel, bootloader of the board. `pittsburgh-custom-hardware.nix`, the tower of
@@ -28,7 +29,31 @@ In this directory:
 
 ## Apply a change
 
-From a machine with Nix, which builds and copies the system:
+Once installed, each host applies `main` itself: comin (`system/gitops.nix`) polls the repository
+every minute, then evaluates, builds and switches to `nixosConfigurations.<hostname>`. A push or a
+merge on `main` is the deployment. Only a commit signed by the key of the user or by the forge
+(merges of pull requests) is deployed; the public keys are in `users/kooka/git-signing-key.asc`
+and `system/forgejo-signing-key.asc`.
+
+The remotes are tried in order: the forge, its mirror on GitHub, and for og-server the mirror of
+og-sentinel, so that a change that breaks the forge, which runs on og-server, can still be fixed by
+a push to GitHub, or to the forge once it is back, or from og-sentinel while the Internet is down.
+
+To try a change on one host before merging it, push it on `testing-<hostname>`, on top of `main`:
+it is activated with `test`, without a boot entry, so a reboot goes back to `main`. Delete the
+branch once merged.
+
+On the host:
+
+```sh
+comin status          # the commit deployed, the one being built, and if a reboot is needed
+journalctl -fu comin  # evaluation, build and switch
+```
+
+comin never reboots: a new kernel or initrd waits for a reboot by hand.
+
+A switch by hand, from a machine with Nix, still works, such as to fix a host whose comin is broken;
+comin brings the host back to `main` at the next commit:
 
 ```sh
 NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-server \
@@ -239,7 +264,8 @@ The first boot grows the partition to the whole card and generates the host key 
 
 ### Apply a change
 
-The Pi builds its own system, from the binary cache for the most part:
+As og-server, by comin, from `main` (see [Apply a change](#apply-a-change)): the Pi builds its own
+system, from the binary cache for the most part. By hand:
 
 ```sh
 NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-sentinel \

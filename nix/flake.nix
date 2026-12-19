@@ -19,6 +19,15 @@
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Each host pulls this repository and switches to its main branch (system/gitops.nix).
+    comin = {
+      url = "github:nlewo/comin/v0.15.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      # Only its NixOS module and package are used.
+      inputs.treefmt-nix.follows = "";
+      inputs.flake-compat.follows = "";
+    };
   };
 
   outputs =
