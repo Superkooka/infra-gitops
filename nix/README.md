@@ -1,0 +1,185 @@
+# NixOS of the servers
+
+The system of `og-server`, the single node of the cluster: what the rest of this repository, deployed
+by Flux, expects from its host.
+
+- `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, the persistence of
+  the state across the reset of `/`.
+- `hosts/og-server/`: its disks (`disko.nix`), boot (`boot.nix`), network, and what it runs for the
+  cluster: k3s and the host side of Longhorn (`k3s.nix`), the GPU (`nvidia.nix`), the Docker of
+  Pelican Wings (`pelican.nix`), the RAID and its NFS exports (`storage.nix`).
+- `modules/nixos/root-reset.nix`: the reset of `/` at each boot, the same as in nix-home.
+
+`nix flake check` installs the disk layout in a virtual machine and boots it
+(`hosts/og-server/disko-test.nix`).
+
+## Apply a change
+
+From a machine with Nix, which builds and copies the system:
+
+```sh
+NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-server \
+  --target-host kooka@192.168.0.11 --sudo --ask-sudo-password
+```
+
+k3s is pinned on the minor release of the cluster, in `k3s.nix`: bump it one minor at a time, never
+back.
+
+## Disks
+
+The NVMe holds an ESP, then a LUKS partition with btrfs: `@root`, reset at each boot from the empty
+snapshot `@root-blank`, then one subvolume per state that outlives it: `@nix`, `@home`, `@persist`,
+`@log`, and those of the services: `@rancher`, `@longhorn` (without copy-on-write), `@docker`,
+`@pelican`. The small state is bind-mounted from `/persist`, listed by each module next to its
+service (`environment.persistence`).
+
+The RAID 1 of the two 20 TB disks (`/mnt/md0`) is declared in `storage.nix`, out of disko: no
+install formats it.
+
+The disk is unlocked as in nix-home, but by the TPM alone, without a PIN, since the server has
+neither screen nor keyboard: Secure Boot keeps a modified system from getting the key. When the TPM
+refuses, such as after a firmware update, the boot waits for the recovery key, typed through the
+SSH of the initrd:
+
+```sh
+ssh -p 2223 root@192.168.0.11 systemd-tty-ask-password-agent
+```
+
+## Migrate from Debian
+
+The install wipes the NVMe. The state of the cluster is copied to the RAID first, then put back in
+its subvolumes before the first boot: k3s starts with its datastore, certificates and token, and
+Longhorn with its replicas, as if the node had only rebooted.
+
+**1. Back up the Longhorn volumes**, from its UI, to the NFS of the RAID: the way back if the copy
+goes wrong.
+
+**2. On Debian, stop the cluster and copy its state.** Images of containerd are left out, pulled
+again.
+
+Forgejo stops with the cluster: the repository goes on the RAID first, for the ISO. From a clone
+where `nix/` is committed, since a flake in git sees only the tracked files:
+
+```sh
+ssh -t -p 2222 kooka@192.168.0.11 'sudo install -d -o kooka /mnt/md0/migration'
+rsync -a -e "ssh -p 2222" ./ kooka@192.168.0.11:/mnt/md0/migration/infra-gitops/
+```
+
+Then on the server:
+
+```sh
+dst=/mnt/md0/migration
+sudo systemctl disable --now k3s docker
+sudo /usr/local/bin/k3s-killall.sh
+sudo mkdir -p "$dst/ssh"
+sudo rsync -aHAXS --numeric-ids \
+  --exclude k3s/agent/containerd --exclude k3s/data \
+  /var/lib/rancher /var/lib/longhorn /var/lib/pelican "$dst/"
+sudo rsync -aHAX --numeric-ids /etc/pelican/ "$dst/etc-pelican/"
+sudo rsync -aHAX --numeric-ids /etc/rancher/node/ "$dst/etc-rancher-node/"
+# Clients keep trusting the server: its host key moves with it.
+sudo cp -a /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub "$dst/ssh/"
+```
+
+**3. Firmware settings.** Secure Boot off (it is already in setup mode), TPM on (fTPM on AMD).
+
+**4. From the NixOS ISO.** Keep the LUKS passphrase asked by disko: it opens the disk until step 6.
+
+```sh
+# The flake and the state copied at step 2.
+sudo mdadm --assemble --scan
+sudo mkdir -p /md0 && sudo mount -o ro /dev/md0 /md0
+src=/md0/migration
+flake=$src/infra-gitops/nix
+
+sudo nix --experimental-features 'nix-command flakes' run --inputs-from "$flake" disko -- \
+  --mode destroy,format,mount --flake "$flake#og-server"
+
+sudo rsync -aHAXS --numeric-ids "$src/rancher/" /mnt/var/lib/rancher/
+sudo rsync -aHAXS --numeric-ids "$src/longhorn/" /mnt/var/lib/longhorn/
+sudo rsync -aHAXS --numeric-ids "$src/pelican/" /mnt/var/lib/pelican/
+sudo mkdir -p /mnt/persist/etc/rancher /mnt/persist/etc/ssh /mnt/persist/passwords
+sudo rsync -aHAX --numeric-ids "$src/etc-pelican/" /mnt/persist/etc/pelican/
+sudo rsync -aHAX --numeric-ids "$src/etc-rancher-node/" /mnt/persist/etc/rancher/node/
+sudo cp -a "$src"/ssh/ssh_host_ed25519_key* /mnt/persist/etc/ssh/
+# Host key of the SSH of the initrd, its own.
+sudo ssh-keygen -t ed25519 -N "" -C og-server-initrd -f /mnt/persist/etc/ssh/initrd_ssh_host_ed25519_key
+
+# /etc/shadow does not survive the reset of /: the password, asked by sudo, is a file of /persist.
+nix-shell -p mkpasswd --run 'mkpasswd -m yescrypt' | sudo tee /mnt/persist/passwords/kooka > /dev/null
+sudo chmod 600 /mnt/persist/passwords/kooka
+
+sudo nixos-install --flake "$flake#og-server" --no-root-passwd
+sudo umount /md0
+```
+
+**5. First boot.** Remove the ISO, boot, type the passphrase. lanzaboote generates the Secure Boot
+keys in `/var/lib/sbctl` and puts them on the ESP, and enrolls them at the next boot, since the
+firmware is in setup mode. Then `sbctl status` tells `Secure Boot: enabled`. Set an administrator
+password in the firmware settings: without it, anyone at the machine can turn Secure Boot off.
+
+**6. Enroll the TPM**, only once Secure Boot is on: it binds to the Secure Boot state.
+
+```sh
+dev=/dev/disk/by-partlabel/disk-main-luks
+# Prints the recovery key: write it down, away from the machine.
+sudo systemd-cryptenroll --recovery-key "$dev"
+sudo systemd-cryptenroll --tpm2-device=auto \
+  --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000 "$dev"
+```
+
+Reboot: the disk opens alone. Check the recovery key with
+`sudo cryptsetup open --test-passphrase "$dev"`, then remove the passphrase:
+
+```sh
+sudo systemd-cryptenroll --wipe-slot=password "$dev"
+```
+
+**7. Check the cluster.**
+
+```sh
+sudo k3s kubectl get nodes
+sudo k3s kubectl get pods -A | grep -v -E 'Running|Completed'
+sudo k3s kubectl -n longhorn get volumes.longhorn.io
+# The GPU, from a pod of the runtime class nvidia.
+sudo k3s kubectl -n nvidia logs daemonset/nvidia-gpu-exporter | tail
+```
+
+Then remove `/mnt/md0/migration`.
+
+**8. Rebuild the RAID 1.** `md0` runs on one disk; the second, `sdb`, is blank. Adding it copies
+the whole array to it, a day or two:
+
+```sh
+sudo mdadm --manage /dev/md0 --add /dev/disk/by-id/ata-ST20000NM007D-3DJ103_WVT1ALRS
+cat /proc/mdstat
+```
+
+### After a firmware update
+
+It can reset the Secure Boot keys of the firmware. The TPM then refuses, and the boot waits for the
+recovery key, through the SSH of the initrd. If `sbctl status` no longer tells Secure Boot enabled,
+reset the keys in the firmware (setup mode) and reboot: lanzaboote enrolls them again. Then replace
+the slot of the TPM:
+
+```sh
+dev=/dev/disk/by-partlabel/disk-main-luks
+sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
+  --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000 "$dev"
+```
+
+### Reset of /
+
+`rootReset`, in `boot.nix`, replaces `@root` by a snapshot of `@root-blank` at each boot. To find
+what a service writes on `@root` alone, to persist:
+
+```sh
+sudo find / -xdev -type f -newermt '-1 day' -not -path '/proc/*'
+```
+
+The previous roots stay 30 days in `old_roots`, to recover a forgotten file:
+
+```sh
+sudo mount -o subvolid=5 /dev/mapper/cryptroot /mnt
+ls /mnt/old_roots
+```

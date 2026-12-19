@@ -1,0 +1,2 @@
+# Each service or program is set on its own, next to its comments.
+disabled = ["repeated_keys"]
