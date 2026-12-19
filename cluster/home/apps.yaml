@@ -4,10 +4,14 @@ metadata:
   name: apps
   namespace: flux-system
 spec:
+  # Only what the apps cannot do without: the PostgreSQL instance of their
+  # DatabaseClaims (and through it the operator and Longhorn, for their volumes),
+  # and the NVIDIA device plugin, for the runtimeClass of Jellyfin.
   dependsOn:
-    - name: infrastructure
     - name: database-overlay
+    - name: nvidia
   interval: 10m
+  retryInterval: 1m
   path: ./apps/home
   prune: true
   sourceRef:

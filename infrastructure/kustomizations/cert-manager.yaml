@@ -5,16 +5,18 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
+  retryInterval: 1m
   path: ./infrastructure/cert-manager
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
+  # Ready only once the chart is installed: its CRDs exist and its pods run
+  timeout: 5m
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: cert-manager
       namespace: cert-manager
-  timeout: 5m
   dependsOn:
-  - name: sources
+    - name: sources

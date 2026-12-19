@@ -5,6 +5,24 @@ resources:
   - gotk-components.yaml
   - gotk-sync.yaml
   - ../../apps.yaml
-  - ../../database-config.yaml
   - ../../database-overlay.yaml
   - ../../infrastructure.yaml
+patches:
+  # Re-check a Kustomization waiting on a dependency every 5s instead of 30s:
+  # after a push, each level of the dependsOn graph would otherwise add up to 30s.
+  - target:
+      kind: Deployment
+      name: kustomize-controller
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --requeue-dependency=5s
+  # Retry a failed Helm install or upgrade instead of stalling on it: on a fresh
+  # cluster, an install can time out while its storage or GPU is not ready yet.
+  - target:
+      kind: Deployment
+      name: helm-controller
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --feature-gates=DefaultToRetryOnFailure=true

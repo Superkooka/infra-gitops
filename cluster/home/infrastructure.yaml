@@ -5,9 +5,8 @@ metadata:
   name: infrastructure
   namespace: flux-system
 spec:
-  dependsOn:
-    - name: database-config
   interval: 10m
+  retryInterval: 1m
   path: ./infrastructure/
   prune: true
   sourceRef:

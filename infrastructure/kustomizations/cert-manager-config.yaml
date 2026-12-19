@@ -5,6 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
+  retryInterval: 1m
   path: ./infrastructure/cert-manager-config
   prune: true
   sourceRef:

@@ -5,9 +5,11 @@ metadata:
   name: database-overlay
   namespace: flux-system
 spec:
+  # database is Ready once the operator chart, and so its PostgresInstance CRD, is installed
   dependsOn:
     - name: database
   interval: 10m
+  retryInterval: 1m
   path: ./cluster/home/database-overlay
   prune: true
   sourceRef:
