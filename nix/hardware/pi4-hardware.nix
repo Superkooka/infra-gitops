@@ -35,6 +35,29 @@ let
     # Supported by newer board revisions.
     arm_boost=1
   '';
+
+  # The bootloader in the EEPROM of the board, flashed at the first boot of the image: the ROM runs
+  # recovery.bin, found on the firmware partition, which writes pieeprom.upd, then renames itself to
+  # RECOVERY.000 and boots. Never again: nothing rewrites the firmware partition after the image.
+  # The release is that of nixpkgs, its configuration declared here.
+  bootloader = "${pkgs.raspberrypi-eeprom}/lib/firmware/raspberrypi/bootloader-2711/default";
+  bootloaderConfig = pkgs.writeText "boot.conf" ''
+    [all]
+    BOOT_UART=0
+    WAKE_ON_GPIO=1
+    POWER_OFF_ON_HALT=0
+    NET_INSTALL_AT_POWER_ON=1
+    # The SD card, then USB mass storage, then again.
+    BOOT_ORDER=0xf41
+  '';
+  eeprom = pkgs.runCommand "pi4-eeprom-update" { nativeBuildInputs = [ pkgs.raspberrypi-eeprom ]; } ''
+    mkdir $out
+    image=$(ls ${bootloader}/pieeprom-*.bin | sort | tail -n 1)
+    rpi-eeprom-config --config ${bootloaderConfig} --out $out/pieeprom.upd "$image"
+    # The digest that recovery.bin checks; its timestamp is SOURCE_DATE_EPOCH, for a reproducible image.
+    rpi-eeprom-digest -c 2711 -i $out/pieeprom.upd -o $out/pieeprom.sig
+    cp ${bootloader}/recovery.bin $out/
+  '';
 in
 {
   # The image and its firmware partition, which this file fills.
@@ -59,5 +82,6 @@ in
     cp ${pkgs.ubootRaspberryPiAarch64}/u-boot.bin firmware/u-boot.bin
     cp ${pkgs.raspberrypi-armstubs}/armstub8-gic.bin firmware/armstub8-gic.bin
     cp ${configTxt} firmware/config.txt
+    cp ${eeprom}/* firmware/
   '';
 }

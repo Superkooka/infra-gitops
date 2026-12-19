@@ -63,6 +63,42 @@ NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-server \
 k3s is pinned on the minor release of the cluster, in `k3s.nix`: bump it one minor at a time, never
 back.
 
+## SSH host keys
+
+The clients trust an SSH certificate authority, not the key of each host: each host presents its
+key in `/persist/etc/ssh/ssh_host_ed25519_key`, with a certificate signed by the CA next to it
+(`system/ssh.nix`). A host installed again, or moved to another disk or card, gets a new key and a
+new certificate: no client changes. sshd still starts without the certificate, on the key alone,
+which clients then do not trust.
+
+The CA is created once, on the desktop; its private key never goes to a server, it is kept in the
+password manager (or created on a FIDO2 key, with `-t ed25519-sk`):
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/superkooka-host-ca -C "superkooka host CA"
+```
+
+The clients, in nix-home, trust its public key for the hosts, on their port 2222 (with a port other
+than 22, `known_hosts` matches `[host]:port`):
+
+```nix
+programs.ssh.knownHosts.superkooka-hosts = {
+  certAuthority = true;
+  hostNames = [ "[og-server]:2222" "[og-sentinel]:2222" "[192.168.0.*]:2222" ];
+  publicKey = "ssh-ed25519 AAAA… superkooka host CA";
+};
+```
+
+To sign the public key of a host, with the names and the address it is reached by, from the desktop:
+
+```sh
+ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-sentinel -n og-sentinel,192.168.0.12 \
+  ssh_host_ed25519_key.pub   # writes ssh_host_ed25519_key-cert.pub beside it
+```
+
+A certificate has no expiry; to distrust a leaked key, add a `@revoked * <public key>` line to the
+`known_hosts` of the clients.
+
 ## Disks
 
 The NVMe holds an ESP, then a LUKS partition with btrfs: `@root`, reset at each boot from the empty
@@ -115,8 +151,19 @@ sudo rsync -aHAXS --numeric-ids \
   /var/lib/rancher /var/lib/longhorn /var/lib/pelican "$dst/"
 sudo rsync -aHAX --numeric-ids /etc/pelican/ "$dst/etc-pelican/"
 sudo rsync -aHAX --numeric-ids /etc/rancher/node/ "$dst/etc-rancher-node/"
-# Clients keep trusting the server: its host key moves with it.
+# Its host key moves with it.
 sudo cp -a /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub "$dst/ssh/"
+```
+
+Then, from the desktop, sign that key with the CA (see [SSH host keys](#ssh-host-keys)), and put
+the certificate beside it, which step 4 copies with the key:
+
+```sh
+ssh -p 2222 kooka@192.168.0.11 cat /etc/ssh/ssh_host_ed25519_key.pub > ssh_host_ed25519_key.pub
+ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-server -n og-server,192.168.0.11 ssh_host_ed25519_key.pub
+scp -P 2222 ssh_host_ed25519_key-cert.pub kooka@192.168.0.11:/tmp/
+ssh -t -p 2222 kooka@192.168.0.11 \
+  'sudo install -m 644 /tmp/ssh_host_ed25519_key-cert.pub /mnt/md0/migration/ssh/'
 ```
 
 **3. Firmware settings.** Secure Boot off (it is already in setup mode), TPM on (fTPM on AMD).
@@ -226,8 +273,9 @@ ls /mnt/old_roots
 
 A Raspberry Pi 4 on a 64 GB SD card. `/` is in memory, empty at each boot, the same reset as
 og-server without the writes of a snapshot on the card. The card holds `/boot`, `/nix`, `/var/log`
-and `/persist`, where the mirrors are (`/var/lib/git-mirrors`). No Secure Boot nor TPM on a Pi:
-nothing is encrypted, and nothing secret is stored.
+and `/persist`, where the mirrors are (`/var/lib/git-mirrors`). The builds of Nix are in memory
+too (`/nix/var/nix/builds`, a tmpfs of 4 GB of the 8): the card writes only what lands in the
+store. No Secure Boot nor TPM on a Pi: nothing is encrypted, and nothing secret is stored.
 
 The mirrors are fetched hourly, one systemd service each (`systemctl list-timers 'git-mirror-*'`).
 To mirror another repository, add it to `hosts/og-sentinel/mirrors.nix`. From the local network:
@@ -237,30 +285,67 @@ xdg-open http://og-sentinel/
 git clone http://og-sentinel/infra-gitops
 ```
 
-### Build its image
+### Install it
 
-The machine that builds needs to run aarch64 binaries: in nix-home, on NixOS,
-`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`. Most of the system comes from the binary
-cache of NixOS.
+The card is written from an image built on the desktop, from the commit of `main` that comin will
+deploy, so that its first run changes nothing. Merge on `main` first: until it holds og-sentinel,
+its comin fails.
+
+**1. Build the image.** The machine that builds needs to run aarch64 binaries: in nix-home, on
+NixOS, `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`. Most of the system comes from the
+binary cache of NixOS.
 
 ```sh
-nix build ./nix#og-sentinel-sd-image
-zstd -d --stdout result/sd-image/*.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+nix build 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#og-sentinel-sd-image'
 ```
 
-Before the first boot, on the card, in its second partition (`NIXOS_SD`):
+The image also updates the bootloader in the EEPROM of the Pi, to the release of nixpkgs and the
+configuration of `hardware/pi4-hardware.nix`: at the first boot the ROM runs `recovery.bin` from the
+firmware partition, which flashes `pieeprom.upd`, renames itself to `RECOVERY.000` and boots. Nothing
+rewrites that partition afterwards, so it happens once, at each install.
+
+**2. Write the card**, named by its id, never `/dev/sdX`, which can be another disk:
 
 ```sh
-sudo mount /dev/sdX2 /mnt
-# The password asked by sudo.
-sudo mkdir -p /mnt/persist/passwords
+ls -l /dev/disk/by-id/ | grep -i usb
+card=/dev/disk/by-id/usb-…   # the card reader
+zstd -d --stdout result/sd-image/*.img.zst | sudo dd of="$card" bs=4M conv=fsync status=progress
+```
+
+**3. Before the first boot, on the card**, in its second partition (`NIXOS_SD`): the password asked
+by sudo, and the host key of SSH with its certificate (see [SSH host keys](#ssh-host-keys)), so that
+the first connection is trusted.
+
+```sh
+sudo mount "$card-part2" /mnt
+sudo mkdir -p /mnt/persist/passwords /mnt/persist/etc/ssh
 nix-shell -p mkpasswd --run 'mkpasswd -m yescrypt' | sudo tee /mnt/persist/passwords/kooka > /dev/null
 sudo chmod 600 /mnt/persist/passwords/kooka
+
+sudo ssh-keygen -t ed25519 -N "" -C og-sentinel -f /mnt/persist/etc/ssh/ssh_host_ed25519_key
+cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /tmp/og-sentinel.pub
+# Its address, if the router already reserves it, can be added to -n.
+ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-sentinel -n og-sentinel /tmp/og-sentinel.pub
+sudo install -m 644 /tmp/og-sentinel-cert.pub /mnt/persist/etc/ssh/ssh_host_ed25519_key-cert.pub
 sudo umount /mnt
 ```
 
-The first boot grows the partition to the whole card and generates the host key of SSH in
-`/persist`. Give it a fixed address in the DHCP of the router.
+**4. First boot**, on Ethernet. It flashes the EEPROM and reboots, then grows the partition to the
+whole card. Find its lease in the router (the MAC of a Pi starts with `dc:a6:32`, `e4:5f:01`,
+`d8:3a:dd` or `2c:cf:67`) and give it a fixed address.
+
+**5. Check it:**
+
+```sh
+ssh -p 2222 kooka@og-sentinel           # no question about the host key
+systemctl --failed
+comin status                            # on the commit of main, nothing being built
+df -h /sd                               # the whole card
+sudo mount /dev/disk/by-label/FIRMWARE /mnt && ls /mnt/RECOVERY.000 && sudo umount /mnt
+systemctl list-timers 'git-mirror-*'
+journalctl -fu git-mirror-nixpkgs       # the first fetch is a few GB: hours
+curl -sI http://og-sentinel/ | head -n 1
+```
 
 ### Apply a change
 

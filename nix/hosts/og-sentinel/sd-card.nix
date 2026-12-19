@@ -48,6 +48,16 @@ in
     "/boot" = bind "boot";
     "/persist" = bind "persist";
     "/var/log" = bind "log";
+    # The builds of nix-daemon (build-dir, by default on /nix, so on the card) in memory: the card
+    # writes only what lands in the store. A tmpfs takes only the memory it holds, of the 8 GB.
+    "/nix/var/nix/builds" = {
+      device = "none";
+      fsType = "tmpfs";
+      options = [
+        "size=4G"
+        "mode=0700"
+      ];
+    };
   };
   # Fewer writes on the card.
   services.journald.settings.Journal.SyncIntervalSec = "5min";
