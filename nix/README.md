@@ -20,13 +20,15 @@ In this directory:
   cluster: k3s and the host side of Longhorn (`k3s.nix`), the GPU (`nvidia.nix`), the Docker of
   Pelican Wings (`pelican.nix`), the RAID and its NFS exports (`storage.nix`).
 - `hosts/og-sentinel/`: its SD card (`sd-card.nix`) and the list of its mirrors (`mirrors.nix`).
-- `modules/nixos/root-reset.nix`: the reset of `/` at each boot, the same as in nix-home.
+- `modules/nixos/root-reset.nix`: the reset of `/` at each boot.
 - `modules/nixos/git-mirrors.nix`: mirrors of git repositories fetched on a schedule, with cgit.
 - `install-og-server.md`, `install-og-sentinel.md`: the install of each host, by hand, once.
 
 `nix flake check` installs the disk layout of og-server in a virtual machine and boots it
 (`hosts/og-server/disko-test.nix`), and mirrors a repository then clones it through cgit
 (`modules/nixos/git-mirrors-test.nix`).
+
+The commands below need Nix with `nix-command` and `flakes` enabled, on any Linux.
 
 ## Install
 
@@ -66,7 +68,8 @@ A switch by hand, from a machine with Nix, still works, such as to fix a host wh
 comin brings the host back to `main` at the next commit:
 
 ```sh
-NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-server \
+NIX_SSHOPTS="-p 2222" nix run --inputs-from ./nix nixpkgs#nixos-rebuild -- \
+  switch --flake ./nix#og-server \
   --target-host kooka@192.168.0.11 --sudo --ask-sudo-password
 ```
 
@@ -75,39 +78,22 @@ back.
 
 ## SSH host keys
 
-The clients trust an SSH certificate authority, not the key of each host: each host presents its
-key in `/persist/etc/ssh/ssh_host_ed25519_key`, with a certificate signed by the CA next to it
-(`system/ssh.nix`). A host installed again, or moved to another disk or card, gets a new key and a
-new certificate: no client changes. sshd still starts without the certificate, on the key alone,
-which clients then do not trust.
+Clients trust an SSH CA rather than each host key: each host presents
+`/persist/etc/ssh/ssh_host_ed25519_key-cert.pub`, signed by the CA (`system/ssh.nix`). A
+reinstall gets a new key and certificate, with no change on the clients. The private key of the CA,
+`~/.ssh/superkooka-host-ca`, stays off the servers.
 
-The CA is created once, on the desktop; its private key never goes to a server, it is kept in the
-password manager (or created on a FIDO2 key, with `-t ed25519-sk`):
+On the clients, in `known_hosts`:
+
+```
+@cert-authority [og-server]:2222,[og-sentinel]:2222,[192.168.0.*]:2222 ssh-ed25519 AAAA… superkooka host CA
+```
+
+Sign a host key, with the names it is reached by:
 
 ```sh
-ssh-keygen -t ed25519 -f ~/.ssh/superkooka-host-ca -C "superkooka host CA"
+ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-sentinel -n og-sentinel ssh_host_ed25519_key.pub
 ```
-
-The clients, in nix-home, trust its public key for the hosts, on their port 2222 (with a port other
-than 22, `known_hosts` matches `[host]:port`):
-
-```nix
-programs.ssh.knownHosts.superkooka-hosts = {
-  certAuthority = true;
-  hostNames = [ "[og-server]:2222" "[og-sentinel]:2222" "[192.168.0.*]:2222" ];
-  publicKey = "ssh-ed25519 AAAA… superkooka host CA";
-};
-```
-
-To sign the public key of a host, with the names and the address it is reached by, from the desktop:
-
-```sh
-ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-sentinel -n og-sentinel,192.168.0.12 \
-  ssh_host_ed25519_key.pub   # writes ssh_host_ed25519_key-cert.pub beside it
-```
-
-A certificate has no expiry; to distrust a leaked key, add a `@revoked * <public key>` line to the
-`known_hosts` of the clients.
 
 ## Disks
 
@@ -120,10 +106,9 @@ service (`environment.persistence`).
 The RAID 1 of the two 20 TB disks (`/mnt/md0`) is declared in `storage.nix`, out of disko: no
 install formats it.
 
-The disk is unlocked as in nix-home, but by the TPM alone, without a PIN, since the server has
-neither screen nor keyboard: Secure Boot keeps a modified system from getting the key. When the TPM
-refuses, such as after a firmware update, the boot waits for the recovery key, typed through the
-SSH of the initrd:
+The disk is unlocked by the TPM alone, without a PIN, since the server has neither screen nor
+keyboard: Secure Boot keeps a modified system from getting the key. When the TPM refuses, such as
+after a firmware update, the boot waits for the recovery key, typed through the SSH of the initrd:
 
 ```sh
 ssh -p 2223 root@192.168.0.11 systemd-tty-ask-password-agent
@@ -180,6 +165,7 @@ As og-server, by comin, from `main` (see [Apply a change](#apply-a-change)): the
 system, from the binary cache for the most part. By hand:
 
 ```sh
-NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-sentinel \
+NIX_SSHOPTS="-p 2222" nix run --inputs-from ./nix nixpkgs#nixos-rebuild -- \
+  switch --flake ./nix#og-sentinel \
   --target-host kooka@og-sentinel --build-host kooka@og-sentinel --sudo --ask-sudo-password
 ```

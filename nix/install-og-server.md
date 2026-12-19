@@ -36,16 +36,8 @@ sudo rsync -aHAX --numeric-ids /etc/rancher/node/ "$dst/etc-rancher-node/"
 sudo cp -a /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub "$dst/ssh/"
 ```
 
-Then, from the desktop, sign that key with the CA (see [SSH host keys](README.md#ssh-host-keys)),
-and put the certificate beside it, which step 4 copies with the key:
-
-```sh
-ssh -p 2222 kooka@192.168.0.11 cat /etc/ssh/ssh_host_ed25519_key.pub > ssh_host_ed25519_key.pub
-ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-server -n og-server,192.168.0.11 ssh_host_ed25519_key.pub
-scp -P 2222 ssh_host_ed25519_key-cert.pub kooka@192.168.0.11:/tmp/
-ssh -t -p 2222 kooka@192.168.0.11 \
-  'sudo install -m 644 /tmp/ssh_host_ed25519_key-cert.pub /mnt/md0/migration/ssh/'
-```
+Then sign that key ([SSH host keys](README.md#ssh-host-keys)), and put its certificate in
+`/mnt/md0/migration/ssh/`, beside it: step 4 copies both.
 
 **3. Firmware settings.** Secure Boot off (it is already in setup mode), TPM on (fTPM on AMD).
 
