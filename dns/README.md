@@ -10,6 +10,12 @@ under `zones/` are the source of truth, Cloudflare is the target.
 Records named `_acme-challenge` are ignored (filtered on both sides): cert-manager
 manages them for the DNS-01 challenges.
 
+The records of Cloudflare Email Routing are ignored the same way: Cloudflare
+refuses any API change to them. These are the apex MX (`route*.mx.cloudflare.net`),
+the apex TXT (SPF, along with `google-site-verification`) and
+`cf2024-1._domainkey`. They stay in `zones/superkooka.com.yaml` for reference
+only; change them in the dashboard.
+
 Proxied records carry `octodns.cloudflare.proxied: true`.
 
 ## Locally

@@ -30,11 +30,29 @@ processors:
     rejectlist:
       - /^_acme-challenge(\..+)?$/
 
+  # Cloudflare Email Routing locks the records it creates: the API refuses to
+  # modify or delete them, even with identical content, and the provider PUTs
+  # every value of a record it updates. octoDNS neither reads nor writes them;
+  # change them from the Email Routing settings in the Cloudflare dashboard.
+  # - the apex MX (route*.mx.cloudflare.net) and the SPF TXT. The apex TXT
+  #   holds the google-site-verification value too, so it is left out as well.
+  email-routing-values:
+    class: octodns.processor.filter.ValueRejectlistFilter
+    rejectlist:
+      - /\.mx\.cloudflare\.net\.?/
+  # - the DKIM key of Email Routing.
+  email-routing-names:
+    class: octodns.processor.filter.NameRejectlistFilter
+    rejectlist:
+      - cf2024-1._domainkey
+
 zones:
   superkooka.com.:
     sources:
       - config
     processors:
       - acme-challenges
+      - email-routing-values
+      - email-routing-names
     targets:
       - cloudflare
