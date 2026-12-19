@@ -7,11 +7,17 @@
     "helpers:pinGitHubActionDigests"
   ],
 
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
 
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
+
+  // config:recommended allows 2 new PRs an hour. Renovate runs once a day
+  // (see .forgejo/workflows/renovate.yaml), so that would cap it at 2 PRs a day.
+  "prHourlyLimit": 0,
 
   "minimumReleaseAge": "7 days",
   // Some registries (code.forgejo.org, data.forgejo.org, codeberg.org, ghcr.io
@@ -97,8 +103,30 @@
       "groupName": "digest pin updates"
     },
     {
-      "matchDatasources": ["helm"],
-      "groupName": "helm charts"
+      "matchPackageNames": [
+        "/(^|/)grafana-community/helm-charts/grafana$/",
+        "/(^|/)grafana/grafana$/",
+        "/(^|/)prometheus-community/charts/prometheus(-blackbox-exporter)?$/"
+      ],
+      "groupName": "monitoring"
+    },
+    {
+      "matchPackageNames": ["/(^|/)pelican/(panel|wings)$/"],
+      "groupName": "pelican"
+    },
+    {
+      "matchPackageNames": [
+        "/(^|/)forgejo-helm/forgejo$/",
+        "/(^|/)forgejo/forgejo$/"
+      ],
+      "groupName": "forgejo"
+    },
+    {
+      "matchPackageNames": [
+        "/^jellyfin$/",
+        "/(^|/)jellyfin/jellyfin$/"
+      ],
+      "groupName": "jellyfin"
     },
     {
       "matchUpdateTypes": ["major", "minor"],
