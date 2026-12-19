@@ -22,10 +22,20 @@ In this directory:
 - `hosts/og-sentinel/`: its SD card (`sd-card.nix`) and the list of its mirrors (`mirrors.nix`).
 - `modules/nixos/root-reset.nix`: the reset of `/` at each boot, the same as in nix-home.
 - `modules/nixos/git-mirrors.nix`: mirrors of git repositories fetched on a schedule, with cgit.
+- `install-og-server.md`, `install-og-sentinel.md`: the install of each host, by hand, once.
 
 `nix flake check` installs the disk layout of og-server in a virtual machine and boots it
 (`hosts/og-server/disko-test.nix`), and mirrors a repository then clones it through cgit
 (`modules/nixos/git-mirrors-test.nix`).
+
+## Install
+
+Each host is installed once, by hand, then applies `main` itself:
+
+- og-server, from Debian, keeping the state of the cluster:
+  [install-og-server.md](install-og-server.md).
+- og-sentinel, from an image written on its SD card:
+  [install-og-sentinel.md](install-og-sentinel.md).
 
 ## Apply a change
 
@@ -119,127 +129,6 @@ SSH of the initrd:
 ssh -p 2223 root@192.168.0.11 systemd-tty-ask-password-agent
 ```
 
-## Migrate from Debian
-
-The install wipes the NVMe. The state of the cluster is copied to the RAID first, then put back in
-its subvolumes before the first boot: k3s starts with its datastore, certificates and token, and
-Longhorn with its replicas, as if the node had only rebooted.
-
-**1. Back up the Longhorn volumes**, from its UI, to the NFS of the RAID: the way back if the copy
-goes wrong.
-
-**2. On Debian, stop the cluster and copy its state.** Images of containerd are left out, pulled
-again.
-
-Forgejo stops with the cluster: the repository goes on the RAID first, for the ISO. From a clone
-where `nix/` is committed, since a flake in git sees only the tracked files:
-
-```sh
-ssh -t -p 2222 kooka@192.168.0.11 'sudo install -d -o kooka /mnt/md0/migration'
-rsync -a -e "ssh -p 2222" ./ kooka@192.168.0.11:/mnt/md0/migration/infra-gitops/
-```
-
-Then on the server:
-
-```sh
-dst=/mnt/md0/migration
-sudo systemctl disable --now k3s docker
-sudo /usr/local/bin/k3s-killall.sh
-sudo mkdir -p "$dst/ssh"
-sudo rsync -aHAXS --numeric-ids \
-  --exclude k3s/agent/containerd --exclude k3s/data \
-  /var/lib/rancher /var/lib/longhorn /var/lib/pelican "$dst/"
-sudo rsync -aHAX --numeric-ids /etc/pelican/ "$dst/etc-pelican/"
-sudo rsync -aHAX --numeric-ids /etc/rancher/node/ "$dst/etc-rancher-node/"
-# Its host key moves with it.
-sudo cp -a /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub "$dst/ssh/"
-```
-
-Then, from the desktop, sign that key with the CA (see [SSH host keys](#ssh-host-keys)), and put
-the certificate beside it, which step 4 copies with the key:
-
-```sh
-ssh -p 2222 kooka@192.168.0.11 cat /etc/ssh/ssh_host_ed25519_key.pub > ssh_host_ed25519_key.pub
-ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-server -n og-server,192.168.0.11 ssh_host_ed25519_key.pub
-scp -P 2222 ssh_host_ed25519_key-cert.pub kooka@192.168.0.11:/tmp/
-ssh -t -p 2222 kooka@192.168.0.11 \
-  'sudo install -m 644 /tmp/ssh_host_ed25519_key-cert.pub /mnt/md0/migration/ssh/'
-```
-
-**3. Firmware settings.** Secure Boot off (it is already in setup mode), TPM on (fTPM on AMD).
-
-**4. From the NixOS ISO.** Keep the LUKS passphrase asked by disko: it opens the disk until step 6.
-
-```sh
-# The flake and the state copied at step 2.
-sudo mdadm --assemble --scan
-sudo mkdir -p /md0 && sudo mount -o ro /dev/md0 /md0
-src=/md0/migration
-flake=$src/infra-gitops/nix
-
-sudo nix --experimental-features 'nix-command flakes' run --inputs-from "$flake" disko -- \
-  --mode destroy,format,mount --flake "$flake#og-server"
-
-sudo rsync -aHAXS --numeric-ids "$src/rancher/" /mnt/var/lib/rancher/
-sudo rsync -aHAXS --numeric-ids "$src/longhorn/" /mnt/var/lib/longhorn/
-sudo rsync -aHAXS --numeric-ids "$src/pelican/" /mnt/var/lib/pelican/
-sudo mkdir -p /mnt/persist/etc/rancher /mnt/persist/etc/ssh /mnt/persist/passwords
-sudo rsync -aHAX --numeric-ids "$src/etc-pelican/" /mnt/persist/etc/pelican/
-sudo rsync -aHAX --numeric-ids "$src/etc-rancher-node/" /mnt/persist/etc/rancher/node/
-sudo cp -a "$src"/ssh/ssh_host_ed25519_key* /mnt/persist/etc/ssh/
-# Host key of the SSH of the initrd, its own.
-sudo ssh-keygen -t ed25519 -N "" -C og-server-initrd -f /mnt/persist/etc/ssh/initrd_ssh_host_ed25519_key
-
-# /etc/shadow does not survive the reset of /: the password, asked by sudo, is a file of /persist.
-nix-shell -p mkpasswd --run 'mkpasswd -m yescrypt' | sudo tee /mnt/persist/passwords/kooka > /dev/null
-sudo chmod 600 /mnt/persist/passwords/kooka
-
-sudo nixos-install --flake "$flake#og-server" --no-root-passwd
-sudo umount /md0
-```
-
-**5. First boot.** Remove the ISO, boot, type the passphrase. lanzaboote generates the Secure Boot
-keys in `/var/lib/sbctl` and puts them on the ESP, and enrolls them at the next boot, since the
-firmware is in setup mode. Then `sbctl status` tells `Secure Boot: enabled`. Set an administrator
-password in the firmware settings: without it, anyone at the machine can turn Secure Boot off.
-
-**6. Enroll the TPM**, only once Secure Boot is on: it binds to the Secure Boot state.
-
-```sh
-dev=/dev/disk/by-partlabel/disk-main-luks
-# Prints the recovery key: write it down, away from the machine.
-sudo systemd-cryptenroll --recovery-key "$dev"
-sudo systemd-cryptenroll --tpm2-device=auto \
-  --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000 "$dev"
-```
-
-Reboot: the disk opens alone. Check the recovery key with
-`sudo cryptsetup open --test-passphrase "$dev"`, then remove the passphrase:
-
-```sh
-sudo systemd-cryptenroll --wipe-slot=password "$dev"
-```
-
-**7. Check the cluster.**
-
-```sh
-sudo k3s kubectl get nodes
-sudo k3s kubectl get pods -A | grep -v -E 'Running|Completed'
-sudo k3s kubectl -n longhorn get volumes.longhorn.io
-# The GPU, from a pod of the runtime class nvidia.
-sudo k3s kubectl -n nvidia logs daemonset/nvidia-gpu-exporter | tail
-```
-
-Then remove `/mnt/md0/migration`.
-
-**8. Rebuild the RAID 1.** `md0` runs on one disk; the second, `sdb`, is blank. Adding it copies
-the whole array to it, a day or two:
-
-```sh
-sudo mdadm --manage /dev/md0 --add /dev/disk/by-id/ata-ST20000NM007D-3DJ103_WVT1ALRS
-cat /proc/mdstat
-```
-
 ### After a firmware update
 
 It can reset the Secure Boot keys of the firmware. The TPM then refuses, and the boot waits for the
@@ -283,68 +172,6 @@ To mirror another repository, add it to `hosts/og-sentinel/mirrors.nix`. From th
 ```sh
 xdg-open http://og-sentinel/
 git clone http://og-sentinel/infra-gitops
-```
-
-### Install it
-
-The card is written from an image built on the desktop, from the commit of `main` that comin will
-deploy, so that its first run changes nothing. Merge on `main` first: until it holds og-sentinel,
-its comin fails.
-
-**1. Build the image.** The machine that builds needs to run aarch64 binaries: in nix-home, on
-NixOS, `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`. Most of the system comes from the
-binary cache of NixOS.
-
-```sh
-nix build 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#og-sentinel-sd-image'
-```
-
-The image also updates the bootloader in the EEPROM of the Pi, to the release of nixpkgs and the
-configuration of `hardware/pi4-hardware.nix`: at the first boot the ROM runs `recovery.bin` from the
-firmware partition, which flashes `pieeprom.upd`, renames itself to `RECOVERY.000` and boots. Nothing
-rewrites that partition afterwards, so it happens once, at each install.
-
-**2. Write the card**, named by its id, never `/dev/sdX`, which can be another disk:
-
-```sh
-ls -l /dev/disk/by-id/ | grep -i usb
-card=/dev/disk/by-id/usb-…   # the card reader
-zstd -d --stdout result/sd-image/*.img.zst | sudo dd of="$card" bs=4M conv=fsync status=progress
-```
-
-**3. Before the first boot, on the card**, in its second partition (`NIXOS_SD`): the password asked
-by sudo, and the host key of SSH with its certificate (see [SSH host keys](#ssh-host-keys)), so that
-the first connection is trusted.
-
-```sh
-sudo mount "$card-part2" /mnt
-sudo mkdir -p /mnt/persist/passwords /mnt/persist/etc/ssh
-nix-shell -p mkpasswd --run 'mkpasswd -m yescrypt' | sudo tee /mnt/persist/passwords/kooka > /dev/null
-sudo chmod 600 /mnt/persist/passwords/kooka
-
-sudo ssh-keygen -t ed25519 -N "" -C og-sentinel -f /mnt/persist/etc/ssh/ssh_host_ed25519_key
-cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /tmp/og-sentinel.pub
-# Its address, if the router already reserves it, can be added to -n.
-ssh-keygen -s ~/.ssh/superkooka-host-ca -h -I og-sentinel -n og-sentinel /tmp/og-sentinel.pub
-sudo install -m 644 /tmp/og-sentinel-cert.pub /mnt/persist/etc/ssh/ssh_host_ed25519_key-cert.pub
-sudo umount /mnt
-```
-
-**4. First boot**, on Ethernet. It flashes the EEPROM and reboots, then grows the partition to the
-whole card. Find its lease in the router (the MAC of a Pi starts with `dc:a6:32`, `e4:5f:01`,
-`d8:3a:dd` or `2c:cf:67`) and give it a fixed address.
-
-**5. Check it:**
-
-```sh
-ssh -p 2222 kooka@og-sentinel           # no question about the host key
-systemctl --failed
-comin status                            # on the commit of main, nothing being built
-df -h /sd                               # the whole card
-sudo mount /dev/disk/by-label/FIRMWARE /mnt && ls /mnt/RECOVERY.000 && sudo umount /mnt
-systemctl list-timers 'git-mirror-*'
-journalctl -fu git-mirror-nixpkgs       # the first fetch is a few GB: hours
-curl -sI http://og-sentinel/ | head -n 1
 ```
 
 ### Apply a change
