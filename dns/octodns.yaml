@@ -1,0 +1,40 @@
+# octoDNS: the zones under zones/ are the source of truth, Cloudflare the
+# target.
+# Paths are relative to this directory: run the commands from dns/.
+#
+#   octodns-validate --config-file octodns.yaml
+#   octodns-sync     --config-file octodns.yaml          # plan
+#   octodns-sync     --config-file octodns.yaml --doit   # apply
+#
+# Applied on push to main by .forgejo/workflows/dns.yaml.
+
+providers:
+  config:
+    class: octodns.provider.yaml.YamlProvider
+    directory: ./zones
+    default_ttl: 300
+    enforce_order: true
+
+  cloudflare:
+    class: octodns_cloudflare.CloudflareProvider
+    # API token: Zone > Zone > Read and Zone > DNS > Edit on superkooka.com.
+    token: env/CLOUDFLARE_API_TOKEN
+    # Page Rules (URLFWD records) are left alone: no Page Rules permission.
+    pagerules: false
+
+processors:
+  # cert-manager (ClusterIssuer letsencrypt-prod-dns01) creates and deletes
+  # these TXT records itself: octoDNS neither reads nor deletes them.
+  acme-challenges:
+    class: octodns.processor.filter.NameRejectlistFilter
+    rejectlist:
+      - /^_acme-challenge(\..+)?$/
+
+zones:
+  superkooka.com.:
+    sources:
+      - config
+    processors:
+      - acme-challenges
+    targets:
+      - cloudflare

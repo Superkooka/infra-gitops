@@ -1,0 +1,145 @@
+---
+? ''
+: - octodns:
+      cloudflare:
+        auto-ttl: true
+        comment: Created during Cloudflare Rules deployment process for page_rules
+        proxied: true
+    type: A
+    value: 82.66.252.43
+  - ttl: 3600
+    type: CAA
+    value:
+      flags: 0
+      tag: issue
+      value: letsencrypt.org
+  - ttl: 3600
+    type: HTTPS
+    value:
+      svcparams: {}
+      svcpriority: 10
+      targetname: forge.superkooka.com.
+  - ttl: 3600
+    type: MX
+    values:
+    - exchange: route1.mx.cloudflare.net.
+      preference: 25
+    - exchange: route3.mx.cloudflare.net.
+      preference: 37
+    - exchange: route2.mx.cloudflare.net.
+      preference: 65
+  - ttl: 3600
+    type: TXT
+    values:
+    - google-site-verification=uNu7y5CsKEq8k45QQZS49Jb_BgQqDZQUTreIEw4nG90
+    - v=spf1 include:_spf.mx.cloudflare.net ~all
+'*.pages.forge':
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+_discord.forge:
+  ttl: 60
+  type: TXT
+  value: dh=ab53bd802e67bf95c4b1eac0feef913a00797d26
+_dmarc:
+  type: TXT
+  value: v=DMARC1\; p=quarantine\; adkim=s\; aspf=s\; rua=mailto:dmarc@superkooka.com\;
+_git-pages-forge-allowlist.ck3translationtool.pages.forge:
+  ttl: 3600
+  type: TXT
+  value: https://forge.superkooka.com/Superkooka/CK3TranslationTool
+_git-pages-forge-allowlist.jasper.pages.forge:
+  ttl: 3600
+  type: TXT
+  value: https://forge.superkooka.com/Jasper-Developement-Team/jasper
+_git-pages-forge-allowlist.nix-world-of-warcraft-addons.pages.forge:
+  ttl: 3600
+  type: TXT
+  value: https://forge.superkooka.com/Superkooka/nix-world-of-warcraft-addons
+_git-pages-forge-allowlist.skyrimsourceexporter.pages.forge:
+  ttl: 3600
+  type: TXT
+  value: https://forge.superkooka.com/Superkooka/SkyrimSourceExporter
+_git-pages-forge-allowlist.wikipedia-path.pages.forge:
+  ttl: 3600
+  type: TXT
+  value: https://forge.superkooka.com/Superkooka/Wikipedia-Path/
+attic:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+bookatlas:
+- ttl: 3600
+  type: A
+  value: 82.66.252.43
+- ttl: 3600
+  type: TXT
+  value: google-site-verification=ZOSF7XnvkmQ4eUQ03Oedqp0PQEgadmOUfVEJlB1fujQ
+caldav:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+cf2024-1._domainkey:
+  ttl: 3600
+  type: TXT
+  value: v=DKIM1\; h=sha256\; k=rsa\; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78km4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB
+discord-quote-bot:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+film:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+forge:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+grafana:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+kanban:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+maps.bookatlas:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+minecraft-series:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+pelican:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+perforce:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+rss:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+rustfs.dashboard.private:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+seafile:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+voice:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+wings:
+  ttl: 3600
+  type: A
+  value: 82.66.252.43
+world-of-warcraft.nix:
+  ttl: 3600
+  type: CNAME
+  value: nix-home.pages.forge.superkooka.com.

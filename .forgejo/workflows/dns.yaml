@@ -1,0 +1,71 @@
+name: DNS
+
+# Syncs the zones of dns/zones to Cloudflare with octoDNS (config:
+# dns/octodns.yaml). Pull requests print the plan; a push to main applies it.
+#
+# octoDNS refuses a plan that updates or deletes more than 30% of the existing
+# records. The plan of a pull request ignores that limit (nothing is applied);
+# on main the job fails, review the plan and run the workflow by hand with
+# "force" checked.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - dns/**
+      - .forgejo/workflows/dns.yaml
+  pull_request:
+    paths:
+      - dns/**
+      - .forgejo/workflows/dns.yaml
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Apply even when more than 30% of the records change"
+        type: boolean
+        default: false
+
+# One sync at a time; never cancel one that is applying changes.
+concurrency:
+  group: dns-${{ forgejo.ref }}
+  cancel-in-progress: false
+
+jobs:
+  octodns:
+    runs-on: docker
+    container:
+      image: node:26.15.0-trixie@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff
+
+    defaults:
+      run:
+        working-directory: dns
+
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.TOKEN_CLOUDFLARE_DNS }}
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install octoDNS
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3-venv >/dev/null
+          python3 -m venv /opt/octodns
+          /opt/octodns/bin/pip install -q -r requirements.txt
+          echo /opt/octodns/bin >> "$GITHUB_PATH"
+
+      - name: Validate the zones
+        run: octodns-validate --config-file octodns.yaml
+
+      - name: Plan
+        if: forgejo.event_name == 'pull_request'
+        run: octodns-sync --config-file octodns.yaml --force
+
+      - name: Apply
+        if: forgejo.event_name != 'pull_request'
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: octodns-sync --config-file octodns.yaml --doit $FORCE
