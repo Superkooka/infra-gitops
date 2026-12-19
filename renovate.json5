@@ -25,6 +25,15 @@
   // `timestamp-required`, their updates stay pending forever. Apply the age
   // only when the timestamp is known.
   "minimumReleaseAgeBehaviour": "timestamp-optional",
+  // Renovate warns whenever timestamp-optional lets a release without
+  // timestamp through, which is the point of the setting above: keep it out
+  // of the Repository Problems of the Dependency Dashboard.
+  "logLevelRemap": [
+    {
+      "matchMessage": "/^Some (release|upgrade)\\(s\\) did not have a releaseTimestamp/",
+      "newLogLevel": "info"
+    }
+  ],
 
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
