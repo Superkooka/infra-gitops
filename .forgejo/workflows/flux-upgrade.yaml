@@ -1,7 +1,7 @@
 name: Flux upgrade
 
 # Opens (or updates) one pull request that upgrades the Flux installation in
-# cluster/home/flux/flux-system, one step at a time: latest patch of the
+# k3s/cluster/home/flux/flux-system, one step at a time: latest patch of the
 # current minor first, then the next minor. Renovate leaves fluxcd/flux2 alone.
 # The logic lives in .forgejo/scripts/flux-upgrade.sh, which also runs locally.
 

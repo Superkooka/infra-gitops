@@ -1,5 +1,5 @@
-# The single node of the cluster: server and agent. What runs on it is deployed by Flux, from the
-# rest of this repository; this module only covers what the cluster expects from its host.
+# The single node of the cluster: server and agent. What runs on it is deployed by Flux, from k3s/
+# at the root of this repository; this module only covers what the cluster expects from its host.
 { pkgs, ... }:
 {
   services.k3s = {

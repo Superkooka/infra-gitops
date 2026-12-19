@@ -1,6 +1,6 @@
 # NixOS of the servers
 
-- `og-server`, the single node of the cluster: what the rest of this repository, deployed by Flux,
+- `og-server`, the single node of the cluster: what `k3s/`, deployed by Flux,
   expects from its host.
 - `og-sentinel`, a Raspberry Pi 4 on the local network, independent of the cluster: read-only
   mirrors of the repositories of the forge and of their upstreams, browsable and clonable with cgit

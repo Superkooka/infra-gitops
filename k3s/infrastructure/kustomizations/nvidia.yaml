@@ -6,7 +6,7 @@ metadata:
 spec:
   interval: 10m
   retryInterval: 1m
-  path: ./infrastructure/nvidia
+  path: ./k3s/infrastructure/nvidia
   prune: true
   sourceRef:
     kind: GitRepository

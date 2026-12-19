@@ -27,7 +27,7 @@
 set -euo pipefail
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
-FLUX_DIR=cluster/home/flux/flux-system
+FLUX_DIR=k3s/cluster/home/flux/flux-system
 COMPONENTS_FILE=$FLUX_DIR/gotk-components.yaml
 OUTPUT_DIR=${OUTPUT_DIR:-/tmp/flux-upgrade}
 COMMAND=${1:-}

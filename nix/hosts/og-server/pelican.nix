@@ -1,4 +1,4 @@
-# Docker of the game servers: Pelican Wings runs in the cluster (apps/*/game/pelican-wings) and
+# Docker of the game servers: Pelican Wings runs in the cluster (k3s/apps/*/game/pelican-wings) and
 # starts the servers through the socket of this daemon, with their files in /var/lib/pelican.
 # Docker publishes the ports of the servers itself, ahead of the firewall.
 {

@@ -1,12 +1,12 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: longhorn
+  name: database
   namespace: flux-system
 spec:
   interval: 10m
   retryInterval: 1m
-  path: ./infrastructure/longhorn
+  path: ./k3s/infrastructure/database
   prune: true
   sourceRef:
     kind: GitRepository
@@ -16,10 +16,10 @@ spec:
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
-      name: longhorn-helm-release
-      namespace: longhorn
+      name: light-k8s-postgres-operator
+      namespace: database
   dependsOn:
-    - name: sources
+    - name: longhorn
   decryption:
     provider: sops
     secretRef:

@@ -1,5 +1,5 @@
 # GeForce GTX 1060 6GB (Pascal), for the transcoding of Jellyfin. Pods reach it through the runtime
-# class `nvidia` (infrastructure/nvidia), without requesting a nvidia.com/gpu resource.
+# class `nvidia` (k3s/infrastructure/nvidia), without requesting a nvidia.com/gpu resource.
 { config, pkgs, ... }:
 let
   toolkit = config.hardware.nvidia-container-toolkit.package;
