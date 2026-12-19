@@ -1,6 +1,6 @@
-# Raspberry Pi 4 on a 64 GB SD card, installed from the image of nixpkgs: the firmware and U-Boot on
-# its first partition, then an ext4 partition that U-Boot reads, holding /boot, /nix, /persist and
-# the logs.
+# The 64 GB SD card, installed from the image of nixpkgs: the partition of the firmware of the board
+# (hardware/pi4-hardware.nix), then an ext4 partition that the bootloader reads, holding /boot, /nix,
+# /persist and the logs.
 #
 # / is in memory, empty at each boot: the same reset as og-server, without the writes of a snapshot
 # on the card. What survives is /nix, /boot, /var/log, and what is bind-mounted from /persist.
@@ -21,14 +21,8 @@ let
   };
 in
 {
-  imports = [ (modulesPath + "/installer/sd-card/sd-image-aarch64.nix") ];
-
-  nixpkgs.hostPlatform = "aarch64-linux";
-  boot.kernelPackages = pkgs.linuxPackages;
-  # Only the HDMI console: the serial ports of the image are for other boards.
-  boot.kernelParams = lib.mkForce [ "console=tty1" ];
-  # Each generation is a kernel and an initrd on the card.
-  boot.loader.generic-extlinux-compatible.configurationLimit = 5;
+  # The image of the card; the board adds the partition of its firmware.
+  imports = [ (modulesPath + "/installer/sd-card/sd-image.nix") ];
 
   fileSystems = {
     "/" = lib.mkForce {

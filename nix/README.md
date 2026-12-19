@@ -10,10 +10,15 @@ In this directory:
 
 - `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, the persistence of
   the state across the reset of `/`.
+- `hardware/`: the machines under the hosts, only what their components need: drivers,
+  firmware, kernel, bootloader of the board. `pittsburgh-custom-hardware.nix`, the tower of
+  og-server (B550, Ryzen, GTX 1060), and `pi4-hardware.nix`, the Raspberry Pi 4 of og-sentinel. To
+  move a host to another machine, such as a Pi 5, replace the import of its hardware file; the
+  architecture (`nixpkgs.hostPlatform`) and the network stay in the host.
 - `hosts/og-server/`: its disks (`disko.nix`), boot (`boot.nix`), network, and what it runs for the
   cluster: k3s and the host side of Longhorn (`k3s.nix`), the GPU (`nvidia.nix`), the Docker of
   Pelican Wings (`pelican.nix`), the RAID and its NFS exports (`storage.nix`).
-- `hosts/og-sentinel/`: its SD card (`hardware.nix`) and the list of its mirrors (`mirrors.nix`).
+- `hosts/og-sentinel/`: its SD card (`sd-card.nix`) and the list of its mirrors (`mirrors.nix`).
 - `modules/nixos/root-reset.nix`: the reset of `/` at each boot, the same as in nix-home.
 - `modules/nixos/git-mirrors.nix`: mirrors of git repositories fetched on a schedule, with cgit.
 

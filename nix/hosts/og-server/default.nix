@@ -4,8 +4,8 @@
     inputs.disko.nixosModules.disko
     inputs.impermanence.nixosModules.impermanence
     ./boot.nix
+    ../../hardware/pittsburgh-custom-hardware.nix
     ./disko.nix
-    ./hardware-configuration.nix
     ./k3s.nix
     ./network.nix
     ./nvidia.nix
@@ -16,6 +16,10 @@
   ];
 
   networking.hostName = "og-server";
+  nixpkgs.hostPlatform = "x86_64-linux";
+
+  # Swap in compressed memory only.
+  zramSwap.enable = true;
 
   # Scrub of the btrfs of the system disk: checksums of every block checked monthly.
   # Its logs are a subvolume (disko.nix), mounted before the journal moves to it.

@@ -6,13 +6,15 @@
   imports = [
     inputs.impermanence.nixosModules.impermanence
     inputs.self.nixosModules.git-mirrors
-    ./hardware.nix
+    ../../hardware/pi4-hardware.nix
     ./mirrors.nix
+    ./sd-card.nix
     ../../system
     ../../users/kooka
   ];
 
   networking.hostName = "og-sentinel";
+  nixpkgs.hostPlatform = "aarch64-linux";
 
   # Its address from the DHCP of the router, which should keep it the same.
   networking.useNetworkd = true;

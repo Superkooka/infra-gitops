@@ -10,10 +10,6 @@
     inputs.self.nixosModules.root-reset
   ];
 
-  # The LTS kernel: the NVIDIA driver of nvidia.nix follows it, and a server has no use for newer
-  # hardware support.
-  boot.kernelPackages = pkgs.linuxPackages;
-
   # Each generation is an image of about 50 MB on the 1 GB ESP.
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;

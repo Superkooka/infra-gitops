@@ -1,24 +1,14 @@
-# GeForce GTX 1060 6GB (Pascal), for the transcoding of Jellyfin. Pods reach it through the runtime
-# class `nvidia` (k3s/infrastructure/nvidia), without requesting a nvidia.com/gpu resource.
+# The GPU, for the transcoding of Jellyfin. Pods reach it through the runtime class `nvidia`
+# (k3s/infrastructure/nvidia), without requesting a nvidia.com/gpu resource. Its driver comes with
+# the hardware (hardware/pittsburgh-custom-hardware.nix).
 { config, pkgs, ... }:
 let
   toolkit = config.hardware.nvidia-container-toolkit.package;
   runtime = "${pkgs.lib.getOutput "tools" toolkit}/bin/nvidia-container-runtime";
 in
 {
-  # The driver is not free software.
-  nixpkgs.config.allowUnfree = true;
-
-  # Loads the driver; X itself stays disabled.
-  services.xserver.videoDrivers = [ "nvidia" ];
-
-  hardware.nvidia = {
-    # The last branch that supports Pascal: neither the open modules nor the branches after 580 do.
-    package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
-    open = false;
-    # Keeps the GPU initialized between two transcodes.
-    nvidiaPersistenced = true;
-  };
+  # Keeps the GPU initialized between two transcodes.
+  hardware.nvidia.nvidiaPersistenced = true;
 
   # Generates at boot the CDI description of the GPU, in /var/run/cdi.
   hardware.nvidia-container-toolkit.enable = true;
