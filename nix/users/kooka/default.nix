@@ -5,7 +5,6 @@
     hashedPasswordFile = "/persist/passwords/kooka";
     extraGroups = [
       "wheel"
-      "docker"
     ];
     openssh.authorizedKeys.keyFiles = [ ./authorized_keys ];
   };

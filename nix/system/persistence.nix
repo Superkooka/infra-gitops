@@ -1,9 +1,8 @@
-# The small state of the system kept in /persist, bind-mounted in place: with the subvolumes of
-# disko.nix (/nix, /home, /var/log and those of the services), all that survives the reset of /
-# (boot.nix). Each module persists what its own service writes, next to it.
+# The small state of the system kept in /persist, bind-mounted in place: with what the host keeps
+# on its disk (/nix and, on og-server, its subvolumes), all that survives the reset of /. Each
+# module persists what its own service writes, next to it.
 {
   fileSystems."/persist".neededForBoot = true;
-  fileSystems."/var/log".neededForBoot = true;
 
   environment.persistence."/persist" = {
     hideMounts = true;
@@ -12,8 +11,6 @@
       "/var/lib/nixos"
       # Timers, random seed, coredumps.
       "/var/lib/systemd"
-      # Secure Boot keys of lanzaboote.
-      "/var/lib/sbctl"
       "/var/lib/fwupd"
     ];
     files = [ "/etc/machine-id" ];

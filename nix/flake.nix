@@ -22,22 +22,34 @@
   };
 
   outputs =
-    { nixpkgs, ... }@inputs:
+    { self, nixpkgs, ... }@inputs:
     let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in
     {
       nixosModules = {
+        git-mirrors = ./modules/nixos/git-mirrors.nix;
         root-reset = ./modules/nixos/root-reset.nix;
       };
 
-      nixosConfigurations.og-server = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs; };
-        modules = [ ./hosts/og-server ];
+      nixosConfigurations = {
+        og-server = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [ ./hosts/og-server ];
+        };
+        og-sentinel = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [ ./hosts/og-sentinel ];
+        };
       };
+
+      # The image to write on the SD card of og-sentinel: nix build ./nix#og-sentinel-sd-image
+      packages.aarch64-linux.og-sentinel-sd-image =
+        self.nixosConfigurations.og-sentinel.config.system.build.sdImage;
 
       checks.x86_64-linux = {
         og-server-disks = import ./hosts/og-server/disko-test.nix { inherit inputs pkgs; };
+        git-mirrors = pkgs.testers.runNixOSTest ./modules/nixos/git-mirrors-test.nix;
       };
 
       formatter.x86_64-linux = pkgs.nixfmt-tree;

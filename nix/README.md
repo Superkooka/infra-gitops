@@ -1,17 +1,25 @@
 # NixOS of the servers
 
-The system of `og-server`, the single node of the cluster: what the rest of this repository, deployed
-by Flux, expects from its host.
+- `og-server`, the single node of the cluster: what the rest of this repository, deployed by Flux,
+  expects from its host.
+- `og-sentinel`, a Raspberry Pi 4 on the local network, independent of the cluster: read-only
+  mirrors of the repositories of the forge and of their upstreams, browsable and clonable with cgit
+  while og-server is down.
+
+In this directory:
 
 - `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, the persistence of
   the state across the reset of `/`.
 - `hosts/og-server/`: its disks (`disko.nix`), boot (`boot.nix`), network, and what it runs for the
   cluster: k3s and the host side of Longhorn (`k3s.nix`), the GPU (`nvidia.nix`), the Docker of
   Pelican Wings (`pelican.nix`), the RAID and its NFS exports (`storage.nix`).
+- `hosts/og-sentinel/`: its SD card (`hardware.nix`) and the list of its mirrors (`mirrors.nix`).
 - `modules/nixos/root-reset.nix`: the reset of `/` at each boot, the same as in nix-home.
+- `modules/nixos/git-mirrors.nix`: mirrors of git repositories fetched on a schedule, with cgit.
 
-`nix flake check` installs the disk layout in a virtual machine and boots it
-(`hosts/og-server/disko-test.nix`).
+`nix flake check` installs the disk layout of og-server in a virtual machine and boots it
+(`hosts/og-server/disko-test.nix`), and mirrors a repository then clones it through cgit
+(`modules/nixos/git-mirrors-test.nix`).
 
 ## Apply a change
 
@@ -182,4 +190,53 @@ The previous roots stay 30 days in `old_roots`, to recover a forgotten file:
 ```sh
 sudo mount -o subvolid=5 /dev/mapper/cryptroot /mnt
 ls /mnt/old_roots
+```
+
+## og-sentinel
+
+A Raspberry Pi 4 on a 64 GB SD card. `/` is in memory, empty at each boot, the same reset as
+og-server without the writes of a snapshot on the card. The card holds `/boot`, `/nix`, `/var/log`
+and `/persist`, where the mirrors are (`/var/lib/git-mirrors`). No Secure Boot nor TPM on a Pi:
+nothing is encrypted, and nothing secret is stored.
+
+The mirrors are fetched hourly, one systemd service each (`systemctl list-timers 'git-mirror-*'`).
+To mirror another repository, add it to `hosts/og-sentinel/mirrors.nix`. From the local network:
+
+```sh
+xdg-open http://og-sentinel/
+git clone http://og-sentinel/infra-gitops
+```
+
+### Build its image
+
+The machine that builds needs to run aarch64 binaries: in nix-home, on NixOS,
+`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`. Most of the system comes from the binary
+cache of NixOS.
+
+```sh
+nix build ./nix#og-sentinel-sd-image
+zstd -d --stdout result/sd-image/*.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Before the first boot, on the card, in its second partition (`NIXOS_SD`):
+
+```sh
+sudo mount /dev/sdX2 /mnt
+# The password asked by sudo.
+sudo mkdir -p /mnt/persist/passwords
+nix-shell -p mkpasswd --run 'mkpasswd -m yescrypt' | sudo tee /mnt/persist/passwords/kooka > /dev/null
+sudo chmod 600 /mnt/persist/passwords/kooka
+sudo umount /mnt
+```
+
+The first boot grows the partition to the whole card and generates the host key of SSH in
+`/persist`. Give it a fixed address in the DHCP of the router.
+
+### Apply a change
+
+The Pi builds its own system, from the binary cache for the most part:
+
+```sh
+NIX_SSHOPTS="-p 2222" nixos-rebuild switch --flake ./nix#og-sentinel \
+  --target-host kooka@og-sentinel --build-host kooka@og-sentinel --sudo --ask-sudo-password
 ```

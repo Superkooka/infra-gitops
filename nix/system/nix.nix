@@ -14,7 +14,4 @@
     options = "--delete-older-than 30d";
   };
   nix.optimise.automatic = true;
-
-  # Only for the NVIDIA driver.
-  nixpkgs.config.allowUnfree = true;
 }

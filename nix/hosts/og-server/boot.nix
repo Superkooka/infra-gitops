@@ -32,6 +32,7 @@
     autoEnrollKeys.enable = true;
   };
   environment.systemPackages = [ pkgs.sbctl ];
+  environment.persistence."/persist".directories = [ "/var/lib/sbctl" ];
 
   rootReset = {
     enable = true;

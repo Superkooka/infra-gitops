@@ -7,11 +7,6 @@
 
   # SSD trim, weekly.
   services.fstrim.enable = true;
-  # Scrub of the btrfs of the system disk: checksums of every block checked monthly.
-  services.btrfs.autoScrub = {
-    enable = true;
-    fileSystems = [ "/" ];
-  };
 
   # Firmware of the devices from the LVFS. Its timer only refreshes the metadata;
   # updates are applied by hand, with `fwupdmgr update`.

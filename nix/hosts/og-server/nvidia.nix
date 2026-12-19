@@ -6,6 +6,9 @@ let
   runtime = "${pkgs.lib.getOutput "tools" toolkit}/bin/nvidia-container-runtime";
 in
 {
+  # The driver is not free software.
+  nixpkgs.config.allowUnfree = true;
+
   # Loads the driver; X itself stays disabled.
   services.xserver.videoDrivers = [ "nvidia" ];
 

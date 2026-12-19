@@ -1,5 +1,5 @@
-# Port 22 belongs to Forgejo, through Traefik (git@forge.superkooka.com): the system listens on
-# 2222.
+# On 2222 on every server: on og-server, 22 belongs to Forgejo, through Traefik
+# (git@forge.superkooka.com).
 {
   services.openssh = {
     enable = true;
