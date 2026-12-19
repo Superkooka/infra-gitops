@@ -1,9 +1,15 @@
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
+kind: OCIRepository
 metadata:
-  name: github-superkooka
+  name: light-k8s-postgres-operator-helm-repository
   namespace: flux-system
 spec:
-  type: oci
-  url: oci://ghcr.io/superkooka/charts
-  interval: 5m0s
+  interval: 1h
+  # https://github.com/Superkooka/light-k8s-postgres-operator/pkgs/container/charts%2Flight-k8s-postgres-operator
+  url: oci://ghcr.io/superkooka/charts/light-k8s-postgres-operator
+  ref:
+    tag: 1.0.0-alpha.2
+    digest: sha256:bd017bf02b475f6d69b07a41d4a78fe91d18d72f23fd07e55faa986c87c826fa
+  # https://github.com/fluxcd/source-controller/issues/1932
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
