@@ -40,7 +40,9 @@ jobs:
         run: nix fmt -- --ci
 
       - name: Lint
-        run: nix run --inputs-from ./nix nixpkgs#statix -- check ./nix
+        # From nix/, where statix looks for its statix.toml.
+        working-directory: nix
+        run: nix run --inputs-from . nixpkgs#statix -- check .
 
   check:
     runs-on: nix
