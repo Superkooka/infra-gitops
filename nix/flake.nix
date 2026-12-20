@@ -4,7 +4,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-    # Disks, root reset and Secure Boot of the hosts.
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -20,7 +19,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Each host pulls this repository and switches to its main branch (system/gitops.nix).
     comin = {
       url = "github:nlewo/comin/v0.15.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -52,7 +50,6 @@
         };
       };
 
-      # The image to write on the SD card of og-sentinel: nix build ./nix#packages.aarch64-linux.og-sentinel-sd-image
       packages.aarch64-linux.og-sentinel-sd-image =
         self.nixosConfigurations.og-sentinel.config.system.build.sdImage;
 

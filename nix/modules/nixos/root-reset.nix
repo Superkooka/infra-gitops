@@ -1,6 +1,4 @@
-# Resets the btrfs subvolume of / at each boot, from a snapshot taken while it was empty: only what
-# lives on other subvolumes (/nix, /home, /persist...) survives. The previous roots are kept for a
-# while, to recover a file that should have been persisted.
+# The previous roots are kept a while, to recover a file that should have been persisted.
 {
   config,
   lib,

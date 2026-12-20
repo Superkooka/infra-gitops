@@ -1,5 +1,3 @@
-# The mirrored repositories, and cgit to browse and clone them over HTTP, from the local network:
-# http://og-sentinel/ (or its address), `git clone http://og-sentinel/<name>`.
 { config, ... }:
 let
   forge = name: description: {
@@ -22,11 +20,10 @@ in
       description = "Read-only mirrors of forge.superkooka.com and of its upstreams";
     };
     repos = {
-      # The infrastructure and the desktop, to rebuild the machines.
+      # To rebuild the machines.
       infra-gitops = forge "infra-gitops" "Flux, Helm and k3s of the cluster, NixOS of the servers";
       nix-home = forge "nix-home" "NixOS and Home Manager of the desktop";
 
-      # Their flake inputs, those of the forge then the others.
       nix-world-of-warcraft-addons = flake "https://forge.superkooka.com/Superkooka/nix-world-of-warcraft-addons.git" "World of Warcraft addons as Nix packages";
       steam_exporter = flake "https://forge.superkooka.com/Superkooka/steam_exporter.git" "Prometheus exporter of Steam";
       ue5-flake = flake "https://forge.superkooka.com/Superkooka/ue5-flake.git" "Unreal Engine 5 with Proton";

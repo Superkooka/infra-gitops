@@ -13,14 +13,10 @@
   # Each generation is an image of about 50 MB on the 1 GB ESP.
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
-  # No editing of the kernel command line in the menu, such as init=/bin/sh. With Secure Boot on,
-  # the stub of lanzaboote ignores it anyway; this covers the firmware with Secure Boot off.
+  # The stub of lanzaboote ignores an edited command line (init=/bin/sh) only with Secure Boot on.
   boot.loader.systemd-boot.editor = false;
 
-  # Secure Boot: lanzaboote replaces systemd-boot and signs the images. The first boot generates the
-  # keys in /var/lib/sbctl and puts them on the ESP; systemd-boot enrolls them, with those of
-  # Microsoft that sign the firmware of the graphics card, at the first boot with the firmware in
-  # setup mode.
+  # The keys of Microsoft are enrolled too: they sign the option ROM of the graphics card.
   boot.lanzaboote = {
     enable = true;
     pkiBundle = "/var/lib/sbctl";
@@ -35,22 +31,20 @@
     device = "/dev/mapper/cryptroot";
   };
 
-  # Without a screen nor a keyboard, the TPM opens the disk alone, without a PIN: Secure Boot keeps
-  # a modified system from getting the key. When it refuses, such as after a firmware update, the
-  # recovery key is typed through SSH, on its own port so that its host key does not clash with the
-  # one of the system on 2222. Log in as root, then run systemd-tty-ask-password-agent.
+  # No screen nor keyboard: the TPM unlocks the disk without a PIN, and when it refuses, the recovery
+  # key is typed through this SSH. Its own port, so that its host key does not clash with the
+  # system's on 2222.
   boot.initrd.network = {
     enable = true;
     ssh = {
       enable = true;
       port = 2223;
-      # Generated at install, see README.md. Copied in the initrd, which lanzaboote leaves unsigned:
-      # this key proves nothing once someone had the machine in hand.
+      # lanzaboote leaves the initrd unsigned: this key proves nothing once someone had the machine
+      # in hand.
       hostKeys = [ "/persist/etc/ssh/initrd_ssh_host_ed25519_key" ];
       authorizedKeyFiles = config.users.users.kooka.openssh.authorizedKeys.keyFiles;
     };
   };
-  # The network of the initrd, the same as the system's (network.nix).
   boot.initrd.systemd.network = {
     enable = true;
     inherit (config.systemd.network) networks;

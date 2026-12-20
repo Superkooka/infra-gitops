@@ -1,6 +1,3 @@
-# Mirrors a repository of the machine itself, then browses and clones it through cgit: branches,
-# tags and default branch follow the source, deleted ones included, and the mirrors stay unreadable
-# to other users. A second mirror of the same source keeps one branch and no tag.
 { pkgs, ... }:
 {
   name = "git-mirrors";
@@ -42,7 +39,7 @@
         " && git -C /srv/work tag v1"
         " && git -C /srv/work branch extra"
         " && git clone -q --bare /srv/work /srv/upstream.git"
-        # Owned by the user who fetches, as a remote forge would not care about.
+        # Else git refuses the repository of another user.
         " && chown -R git-mirror /srv/upstream.git"
     )
 
@@ -50,11 +47,9 @@
     machine.succeed(f"git -C {mirror} rev-parse v1 extra")
     assert machine.succeed(f"git -C {mirror} symbolic-ref HEAD").strip() == "refs/heads/trunk"
     machine.succeed(f"test -s {mirror}/info/web/last-modified")
-    # Readable by cgit, not by the others.
     machine.succeed(f"test $(stat -c %a {mirror}) = 750")
     machine.fail(f"sudo -u nobody ls {mirror}")
 
-    # One branch, no tag, and its branch as default: the one of the source is left out.
     partial = "/var/lib/git-mirrors/partial.git"
     machine.succeed("systemctl start git-mirror-partial.service")
     machine.succeed(f"git -C {partial} rev-parse --verify -q refs/heads/extra")
@@ -62,7 +57,6 @@
     machine.fail(f"git -C {partial} rev-parse --verify -q refs/tags/v1")
     assert machine.succeed(f"git -C {partial} symbolic-ref HEAD").strip() == "refs/heads/extra"
 
-    # Deleted at the source, deleted in the mirror; the default branch follows.
     machine.succeed("git -C /srv/upstream.git branch -D extra")
     machine.succeed("git -C /srv/upstream.git branch main trunk && git -C /srv/upstream.git symbolic-ref HEAD refs/heads/main")
     fetch()

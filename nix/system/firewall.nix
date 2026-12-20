@@ -1,4 +1,4 @@
-# Everything refused but what a module opens, next to the service it opens it for.
+# Each module opens the ports of its service.
 {
   networking.firewall = {
     enable = true;
@@ -6,7 +6,6 @@
     logRefusedConnections = false;
   };
 
-  # Bans for an hour, then longer at each new ban, the addresses that fail to log in through SSH.
   services.fail2ban = {
     enable = true;
     maxretry = 5;
@@ -17,8 +16,7 @@
       maxtime = "1w";
       overalljails = true;
     };
-    # The sshd jail is enabled by the module, on the ports of services.openssh.
   };
-  # Bans and their count, across reboots: the increment counts from it.
+  # The increment counts from the previous bans.
   environment.persistence."/persist".directories = [ "/var/lib/fail2ban" ];
 }

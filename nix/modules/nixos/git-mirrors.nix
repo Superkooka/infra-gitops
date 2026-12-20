@@ -1,6 +1,5 @@
-# Read-only mirrors of git repositories, fetched on a schedule: the branches and tags of each, one
-# service and one timer per repository, so that one failing source leaves the others alone and shows
-# in `systemctl --failed`. Readable by the group cgit, for the web view.
+# One service and one timer per repository, so that one failing source leaves the others alone and
+# shows in `systemctl --failed`.
 {
   config,
   lib,
@@ -129,8 +128,6 @@ in
               repo=${lib.escapeShellArg "${directory}/${name}.git"}
               url=${lib.escapeShellArg repo.url}
 
-              # Created on the first run, kept in step with the URL afterwards. An interrupted first
-              # fetch resumes at the next run.
               git init --quiet --bare "$repo"
               cd "$repo"
               git config remote.origin.url "$url"
@@ -143,7 +140,6 @@ in
               # Without the tags, not even those that point into the fetched history.
               git fetch --quiet --prune ${if repo.tags then "--prune-tags" else "--no-tags"} origin
 
-              # The default branch of the source, which a clone checks out, if mirrored.
               head=$(git ls-remote --symref origin HEAD | awk '$1 == "ref:" { print $2; exit }')
               if [ -n "$head" ] && git show-ref --verify --quiet "$head"; then
                 git symbolic-ref HEAD "$head"
@@ -152,7 +148,7 @@ in
                   git symbolic-ref HEAD ${lib.escapeShellArg "refs/heads/${lib.head repo.branches}"}
               ''}
               fi
-              # Last change, shown by cgit in the list of repositories.
+              # Shown by cgit in the list of repositories.
               mkdir -p info/web
               git for-each-ref --sort=-committerdate --count=1 --format='%(committerdate:iso8601)' \
                 refs/heads > info/web/last-modified
@@ -161,11 +157,9 @@ in
               Type = "oneshot";
               User = "git-mirror";
               Group = cfg.group;
-              # Readable by the group, not by the others.
               UMask = "0027";
               StateDirectory = "git-mirrors";
               StateDirectoryMode = "0750";
-              # Writes its repository only.
               ProtectSystem = "strict";
               ProtectHome = true;
               PrivateTmp = true;
@@ -189,8 +183,6 @@ in
             wantedBy = [ "timers.target" ];
             timerConfig = {
               OnCalendar = cfg.schedule;
-              # The first fetch soon after boot, then on schedule; spread so that they do not all
-              # start at once.
               OnBootSec = "2min";
               RandomizedDelaySec = "10min";
               Persistent = true;
@@ -214,7 +206,6 @@ in
           settings = {
             root-title = cfg.web.title;
             root-desc = cfg.web.description;
-            # Clones through git-http-backend, at the address the page was reached by.
             clone-url = "http://$HTTP_HOST/$CGIT_REPO_URL";
             enable-index-links = 1;
             enable-commit-graph = 1;
@@ -224,7 +215,6 @@ in
             readme = ":README.md";
             about-filter = "${pkgs.cgit}/lib/cgit/filters/about-formatting.sh";
             source-filter = "${pkgs.cgit}/lib/cgit/filters/syntax-highlighting.py";
-            # Pages kept a while: the mirrors change hourly at most.
             cache-size = 1000;
             cache-root = "/var/cache/cgit";
           };

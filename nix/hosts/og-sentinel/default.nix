@@ -1,6 +1,4 @@
-# Raspberry Pi 4, on the local network: a read-only copy of the repositories of
-# forge.superkooka.com and of the upstreams they depend on, browsable and clonable while og-server,
-# which runs Forgejo, is down. Independent of the cluster.
+# Independent of the cluster: the repositories of the forge stay clonable while og-server is down.
 { inputs, ... }:
 {
   imports = [
@@ -16,7 +14,6 @@
   networking.hostName = "og-sentinel";
   nixpkgs.hostPlatform = "aarch64-linux";
 
-  # Its address from the DHCP of the router, which should keep it the same.
   networking.useNetworkd = true;
   systemd.network.networks."10-lan" = {
     matchConfig.Type = "ether";
@@ -27,6 +24,5 @@
     linkConfig.RequiredForOnline = "routable";
   };
 
-  # Release of the first install. Do not bump it on upgrades.
   system.stateVersion = "26.11";
 }

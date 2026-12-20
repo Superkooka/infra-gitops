@@ -28,11 +28,9 @@
     }
   ];
 
-  # Swap in compressed memory only.
   zramSwap.enable = true;
 
-  # Scrub of the btrfs of the system disk: checksums of every block checked monthly.
-  # Its logs are a subvolume (disko.nix), mounted before the journal moves to it.
+  # Mounted before the journal moves from /run to it.
   fileSystems."/var/log".neededForBoot = true;
 
   services.btrfs.autoScrub = {
@@ -40,6 +38,5 @@
     fileSystems = [ "/" ];
   };
 
-  # Release of the first install. Do not bump it on upgrades.
   system.stateVersion = "26.11";
 }

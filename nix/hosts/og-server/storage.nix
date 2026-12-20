@@ -1,9 +1,7 @@
-# The RAID 1 of the two 20 TB disks, out of disko so that no install formats it: media, backups of
-# Longhorn, buckets of RustFS. Shared with the cluster over NFS.
+# Out of disko, so that no install formats the RAID.
 { pkgs, ... }:
 let
-  # mdadm runs it on each event of the array, to the journal. node-exporter, in the cluster, also
-  # gives the state of the array to Prometheus.
+  # The monitor of mdadm does not start without a PROGRAM or a MAILADDR.
   mdadmEvent = pkgs.writeShellScript "mdadm-event" ''
     ${pkgs.util-linux}/bin/logger -t mdadm -p daemon.warning "$1 on $2 $3"
   '';
@@ -32,8 +30,8 @@ in
   systemd.services.k3s.unitConfig.RequiresMountsFor = [ "/mnt/md0" ];
   systemd.services.nfs-server.unitConfig.RequiresMountsFor = [ "/mnt/md0" ];
 
-  # NFS 4 only: a single port, without rpcbind, mountd nor statd. Longhorn and the provisioner of
-  # the cluster both mount in version 4.
+  # NFS 4 only, on a single port, without rpcbind, mountd nor statd: Longhorn and the provisioner
+  # mount in 4.2.
   services.nfs = {
     server = {
       enable = true;
@@ -55,13 +53,12 @@ in
       "vers4.2" = true;
     };
   };
-  # The cluster reaches it through cni0, trusted by k3s.nix; the local network through this rule.
+  # The pods reach it through cni0, trusted by k3s.nix.
   networking.firewall.extraCommands = ''
     iptables -A nixos-fw -p tcp -s 192.168.0.0/24 --dport 2049 -j nixos-fw-accept
   '';
   environment.persistence."/persist".directories = [ "/var/lib/nfs" ];
 
-  # Health of the disks, in the journal.
   services.smartd = {
     enable = true;
     autodetect = true;
