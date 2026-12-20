@@ -52,7 +52,7 @@
         };
       };
 
-      # The image to write on the SD card of og-sentinel: nix build ./nix#og-sentinel-sd-image
+      # The image to write on the SD card of og-sentinel: nix build ./nix#packages.aarch64-linux.og-sentinel-sd-image
       packages.aarch64-linux.og-sentinel-sd-image =
         self.nixosConfigurations.og-sentinel.config.system.build.sdImage;
 

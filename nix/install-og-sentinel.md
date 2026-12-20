@@ -4,7 +4,7 @@ The SD card is written from the image of `main`, so that the first run of comin 
 
 1. **Image**, built on a machine that runs aarch64 binaries (QEMU in binfmt_misc with the `F` flag,
    `extra-platforms = aarch64-linux`):
-   `nix build 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#og-sentinel-sd-image'`.
+   `nix build 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#packages.aarch64-linux.og-sentinel-sd-image'`.
 2. **Card**: the image, decompressed with `zstd -dc`, written with `dd`; then, under `persist/` of
    its partition `NIXOS_SD`:
    - `passwords/kooka`: the hash of `mkpasswd -m yescrypt`, mode 600, asked by sudo;
