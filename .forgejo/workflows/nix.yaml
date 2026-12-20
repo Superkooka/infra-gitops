@@ -1,0 +1,90 @@
+name: Nix
+
+# Checks the NixOS configuration of the servers (nix/) at each push: format and lint, evaluation of
+# every output and the checks, then the system of og-server. The builds run third-party code: no
+# secret enters here.
+#
+# Without KVM on the runner, the checks that boot a virtual machine (nix/flake.nix, checks) are
+# skipped with a warning; they run again once it has KVM. Without aarch64 either, og-sentinel and its
+# image are evaluated only: each host builds its own system anyway (comin).
+
+on:
+  push:
+    paths:
+      - nix/**
+      - .forgejo/workflows/nix.yaml
+      - .forgejo/scripts/flake-*.sh
+  workflow_dispatch:
+
+concurrency:
+  group: nix-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+
+jobs:
+  lint:
+    # Has Nix, with a store that outlives the job.
+    runs-on: nix
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Format
+        working-directory: nix
+        run: nix fmt -- --ci
+
+      - name: Lint
+        # From nix/, where statix looks for its statix.toml.
+        working-directory: nix
+        run: nix run --inputs-from . nixpkgs#statix -- check .
+
+  check:
+    runs-on: nix
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the inputs
+        run: .forgejo/scripts/flake-fetch.sh ./nix
+
+      # Both hosts, and the checks that need no virtual machine.
+      - name: Check the flake
+        run: .forgejo/scripts/flake-check.sh ./nix
+
+      - name: Evaluate the image of og-sentinel
+        run: nix eval --raw ./nix#packages.aarch64-linux.og-sentinel-sd-image.drvPath
+
+  og-server:
+    needs: check
+    runs-on: nix
+    timeout-minutes: 180
+    env:
+      SYSTEM: ./nix#nixosConfigurations.og-server.config.system.build.toplevel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the inputs
+        run: .forgejo/scripts/flake-fetch.sh ./nix
+
+      - name: Build the system
+        run: nix build "$SYSTEM" --no-update-lock-file --print-build-logs --out-link /tmp/og-server
+
+      # The runner keeps what /nix-roots links to; the rest goes when it lacks space. From main only,
+      # or each branch would hold a system.
+      - name: Keep the system in the store
+        if: forgejo.ref == 'refs/heads/main'
+        run: |
+          mkdir -p "/nix-roots/$GITHUB_REPOSITORY"
+          nix build "$(readlink /tmp/og-server)" --out-link "/nix-roots/$GITHUB_REPOSITORY/og-server"

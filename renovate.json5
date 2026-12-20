@@ -47,7 +47,7 @@
   // --- Deployments/StatefulSets/... (discord-quote-bot) ---
   "kubernetes": {
     "managerFilePatterns": [
-      "/(^|/)(apps|infrastructure)/.+\\.ya?ml$/"
+      "/^k3s/(apps|infrastructure)/.+\\.ya?ml$/"
     ]
   },
 
@@ -57,7 +57,7 @@
   // digest is updated together with the tag.
   "flux": {
     "managerFilePatterns": [
-      "/(^|/)(apps|infrastructure)/.+\\.ya?ml$/"
+      "/^k3s/(apps|infrastructure)/.+\\.ya?ml$/"
     ]
   },
 
@@ -73,7 +73,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/(^|/)(apps|infrastructure)/.+\\.ya?ml$/"
+        "/^k3s/(apps|infrastructure)/.+\\.ya?ml$/"
       ],
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*tag:\\s*[\"']?(?<currentValue>[\\w.\\-]+)[\"']?\\s*\\n\\s*digest:\\s*[\"']?(?<currentDigest>sha256:[a-f0-9]{64})[\"']?"
