@@ -39,6 +39,10 @@ data:
           url: https://forge.superkooka.com/
           uuid: c8b55e40-368b-4925-ad70-9e410a3820d0
           token_url: file:/etc/runner-secret/.token-wow-addons
+        new-repo:
+          url: https://forge.superkooka.com/
+          uuid: 75073aa1-46bd-4f85-8934-fcb6d1e1c051
+          token_url: file:/etc/runner-secret/.token-new-repo
 
   nix.conf: |
     experimental-features = nix-command flakes
