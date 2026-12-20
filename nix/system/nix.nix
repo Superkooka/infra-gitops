@@ -4,8 +4,8 @@
       "nix-command"
       "flakes"
     ];
-    # nixos-rebuild --target-host copies the closure as the user who logs in.
-    trusted-users = [ "@wheel" ];
+    # No trusted user but root (the default): a trusted user is root through the daemon, without
+    # the password of sudo. Each host builds its system itself, by comin or by hand (README.md).
   };
 
   nix.gc = {

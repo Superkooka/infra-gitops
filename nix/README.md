@@ -66,14 +66,20 @@ journalctl -fu comin  # evaluation, build and switch
 
 comin never reboots: a new kernel or initrd waits for a reboot by hand.
 
-A switch by hand, from a machine with Nix, still works, such as to fix a host whose comin is broken;
-comin brings the host back to `main` at the next commit:
+A switch by hand, on the host, still works, such as to fix a host whose comin is broken; comin
+brings the host back to `main` at the next commit. kooka isn't a trusted user of Nix, which would
+be root without the password of sudo: the host builds its system itself, rather than taking a
+closure built elsewhere.
 
 ```sh
-NIX_SSHOPTS="-p 2222" nix run --inputs-from ./nix nixpkgs#nixos-rebuild -- \
-  switch --flake ./nix#og-server \
-  --target-host kooka@192.168.0.11 --sudo --ask-sudo-password
+ssh -p 2222 kooka@192.168.0.11
+sudo nixos-rebuild switch \
+  --flake 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#og-server'
 ```
+
+While the forge is down, the same from a clone of the GitHub mirror or of og-sentinel
+(`git clone http://og-sentinel/infra-gitops`), with `--flake ./infra-gitops/nix#og-server`. A
+change not pushed yet is tried on `testing-<hostname>` instead.
 
 k3s is pinned on the minor release of the cluster, in `k3s.nix`: bump it one minor at a time, never
 back.
@@ -167,7 +173,7 @@ As og-server, by comin, from `main` (see [Apply a change](#apply-a-change)): the
 system, from the binary cache for the most part. By hand:
 
 ```sh
-NIX_SSHOPTS="-p 2222" nix run --inputs-from ./nix nixpkgs#nixos-rebuild -- \
-  switch --flake ./nix#og-sentinel \
-  --target-host kooka@og-sentinel --build-host kooka@og-sentinel --sudo --ask-sudo-password
+ssh -p 2222 kooka@og-sentinel
+sudo nixos-rebuild switch \
+  --flake 'git+https://forge.superkooka.com/Superkooka/infra-gitops?ref=main&dir=nix#og-sentinel'
 ```

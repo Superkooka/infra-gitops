@@ -22,8 +22,6 @@
     };
   };
 
-  users.users.kooka.extraGroups = [ "docker" ];
-
   # Configuration of Wings, written by the panel; its data has its own subvolume (disko.nix).
   environment.persistence."/persist".directories = [ "/etc/pelican" ];
 }
