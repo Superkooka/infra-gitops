@@ -1,8 +1,7 @@
 {
   users.users.kooka = {
     isNormalUser = true;
-    # Written at install by mkpasswd, see README.md. Asked by sudo only: SSH takes keys alone.
-    # sudo is the only way to root: no docker group, no trusted user of Nix (system/nix.nix).
+    uid = 1000;
     hashedPasswordFile = "/persist/passwords/kooka";
     extraGroups = [
       "wheel"

@@ -24,4 +24,11 @@
 
   # Configuration of Wings, written by the panel; its data has its own subvolume (disko.nix).
   environment.persistence."/persist".directories = [ "/etc/pelican" ];
+
+  users.users.pelican = {
+    uid = 988;
+    group = "pelican";
+    isSystemUser = true;
+  };
+  users.groups.pelican.gid = 988;
 }
