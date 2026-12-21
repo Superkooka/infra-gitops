@@ -42,16 +42,28 @@ spec:
             #   mountPath: /data
 
         - name: dind
-          image: docker.io/docker:29.10.2-dind@sha256:ff6bd2b68a433ad63bb88db1db2087d0e6d1a5a913b3ca42dfe3cb3bd6475881
+          image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
           imagePullPolicy: IfNotPresent
           env:
             - name: DOCKER_TLS_CERTDIR
               value: /certs
+            # The socket of the rootless daemon, for the docker CLI of this container.
+            - name: DOCKER_HOST
+              value: unix:///run/user/1000/docker.sock
           volumeMounts:
             - name: docker-certs
               mountPath: /certs
+            # overlay2 cannot stack on the overlay rootfs of the container.
+            - name: docker-data
+              mountPath: /home/rootless/.local/share/docker
+          # Rootless: dockerd and the jobs run as uid 1000 of the node, without capabilities, so
+          # leaving a job container no longer gives root on og-server. Privileged only so that
+          # rootlesskit can mount /proc and /sys in its namespaces.
           securityContext:
             privileged: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
           # readinessProbe:
           #   exec:
           #     command:
@@ -64,6 +76,8 @@ spec:
 
       volumes:
         - name: docker-certs
+          emptyDir: {}
+        - name: docker-data
           emptyDir: {}
         # - name: runner-data
         #   emptyDir: {}

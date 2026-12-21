@@ -57,6 +57,8 @@ spec:
             - "-euc"
             - |
               if [ -e /dev/kvm ]; then chmod 666 /dev/kvm; fi
+              # The jobs add their roots there as the uid 1000 of the rootless dind.
+              chown 1000:1000 /nix-roots
               exec nix-daemon
           env:
             - name: NIX_CONF_DIR
@@ -119,14 +121,18 @@ spec:
               readOnly: true
 
         - name: dind
-          image: docker.io/docker:29.10.2-dind@sha256:ff6bd2b68a433ad63bb88db1db2087d0e6d1a5a913b3ca42dfe3cb3bd6475881
+          image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
           imagePullPolicy: IfNotPresent
           env:
             - name: DOCKER_TLS_CERTDIR
               value: /certs
+            - name: DOCKER_HOST
+              value: unix:///run/user/1000/docker.sock
           volumeMounts:
             - name: docker-certs
               mountPath: /certs
+            - name: docker-data
+              mountPath: /home/rootless/.local/share/docker
             - name: store
               mountPath: /nix
               subPath: nix
@@ -134,11 +140,18 @@ spec:
             - name: store
               mountPath: /nix-roots
               subPath: nix-roots
+          # Rootless, as in base/forge/forgejo-runner/deployment.yaml. The root of a job is uid 1000
+          # here: the daemon sees it as an untrusted user, and /nix-roots is given to it.
           securityContext:
             privileged: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
 
       volumes:
         - name: docker-certs
+          emptyDir: {}
+        - name: docker-data
           emptyDir: {}
         - name: store
           persistentVolumeClaim:
