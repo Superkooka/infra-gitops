@@ -14,6 +14,9 @@ data:
       fetch_interval: 2s
       envs:
         NIX_REMOTE: daemon
+        # The builder of the images (base/forge/buildkit): buildctl reads it, and buildx takes it as the
+        # endpoint of its remote driver.
+        BUILDKIT_HOST: tcp://buildkitd.forge.svc.cluster.local:1234
       labels:
         - nix:docker://ghcr.io/catthehacker/ubuntu:act-24.04@sha256:c710431fbad9eb3bcb102d04e5ff74fbd0ce6e383f78afebfb3770a1a817fdf9
     cache:

@@ -1,0 +1,26 @@
+# buildkitd has no authentication: whoever reaches it runs builds, so code, as its uid. Only the
+# runners, whose jobs come out through the IP of their pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: buildkitd
+  namespace: forge
+spec:
+  podSelector:
+    matchLabels:
+      app: buildkitd
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - forgejo-runner
+                  - personal-forgejo-runner
+                  - nix-forgejo-runner
+      ports:
+        - protocol: TCP
+          port: 1234
