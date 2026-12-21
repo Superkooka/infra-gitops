@@ -18,5 +18,5 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: scheduler
-              image: ghcr.io/pelican/panel:v1.0.0@sha256:cda1dd6fd0382b7711d0c1ded756ee68575353254718804c9b289a0ab391971d
+              image: ghcr.io/pelican/panel:v1.0.0@sha256:3d7cb56d01cf4f4e90a19a19db859d6606c439015e93bd792450eaa717a0fb17
               command: ["php", "/var/www/html/artisan", "schedule:run"]
