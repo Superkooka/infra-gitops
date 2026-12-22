@@ -33,7 +33,8 @@ concurrency:
 
 jobs:
   octodns:
-    runs-on: docker
+    # Not `docker`, which a runner shared with other users has too.
+    runs-on: personal
     container:
       image: node:26.15.1-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
 
@@ -42,7 +43,6 @@ jobs:
         working-directory: dns
 
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.TOKEN_CLOUDFLARE_DNS }}
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
     steps:
@@ -57,15 +57,22 @@ jobs:
           /opt/octodns/bin/pip install -q -r requirements.txt
           echo /opt/octodns/bin >> "$GITHUB_PATH"
 
+      # Only the apply gets the token that writes: a pull request runs what it installs, such as the
+      # new version of a dependency.
       - name: Validate the zones
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TOKEN_CLOUDFLARE_DNS_READ }}
         run: octodns-validate --config-file octodns.yaml
 
       - name: Plan
         if: forgejo.event_name == 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TOKEN_CLOUDFLARE_DNS_READ }}
         run: octodns-sync --config-file octodns.yaml --force
 
       - name: Apply
         if: forgejo.event_name != 'pull_request'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.TOKEN_CLOUDFLARE_DNS }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: octodns-sync --config-file octodns.yaml --doit $FORCE

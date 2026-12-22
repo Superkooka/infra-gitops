@@ -1,0 +1,51 @@
+# The pods that run the code of the workflows, pull requests included: the Internet and the forge,
+# nothing else of the cluster, of the node (NFS, kubelet, API) nor of the local network. Nothing
+# reaches them either. The network-policy.yaml of a runner adds its builder.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ci-untrusted
+  namespace: forge
+spec:
+  podSelector:
+    matchLabels:
+      ci: untrusted
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The forge and Attic, by their public name: the port of the Traefik pod, as the policy applies
+    # once the address of the Service is translated.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8443
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16

@@ -1,0 +1,16 @@
+# The Nix runner of the WoW addons alone: its store holds the zips that Attic keeps private, which the
+# jobs of the other repositories must not read.
+#
+# Its ConfigMap and its volume have names of their own and stay out of here: derived from those of
+# ../nix-runner, kustomize would give them to both runners.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../nix-runner
+nameSuffix: -wow-addons
+labels:
+  - pairs:
+      app: nix-forgejo-runner-wow-addons
+    includeSelectors: true
+patches:
+  - path: deployment-patch.yaml

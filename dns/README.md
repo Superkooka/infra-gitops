@@ -44,3 +44,6 @@ The Forgejo secret `TOKEN_CLOUDFLARE_DNS` holds an API token with, on the zone
 
 - Zone > Zone > Read
 - Zone > DNS > Edit
+
+It only applies the changes. `TOKEN_CLOUDFLARE_DNS_READ`, for the plan of the pull requests, has
+Zone > DNS > Read instead of Edit.

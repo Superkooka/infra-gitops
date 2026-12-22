@@ -7,7 +7,8 @@ on:
 
 jobs:
   renovate:
-    runs-on: docker
+    # Not `docker`, which a runner shared with other users has too.
+    runs-on: personal
     container:
       image: renovate/renovate:45.34.3-full@sha256:6ad9899b183fa5e74eac7128dfd2489aaed0eb428c8fbc1be6ba84db8867b585
 

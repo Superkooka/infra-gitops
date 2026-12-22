@@ -1,0 +1,12 @@
+# /etc/subuid and /etc/subgid of the rootless images, by user. Theirs start at 100000, out of the 65536
+# ids of a pod with its own user namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ci-subid
+  namespace: forge
+data:
+  rootless: |
+    rootless:1001:64535
+  user: |
+    user:1001:64535

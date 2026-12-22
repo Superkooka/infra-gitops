@@ -1,0 +1,20 @@
+# Opens the BuildKit of this runner to its jobs, which base/forge/ci/network-policy.yaml closes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: personal-forgejo-runner-buildkitd
+  namespace: forge
+spec:
+  podSelector:
+    matchLabels:
+      app: personal-forgejo-runner
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: personal-buildkitd
+      ports:
+        - protocol: TCP
+          port: 1234
