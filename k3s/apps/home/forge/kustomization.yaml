@@ -8,6 +8,7 @@ resources:
   - forgejo/databaseclaim.yaml
   - forgejo/volumes.yaml
   - forgejo/ingress.yaml
+  - forgejo/middleware.yaml
   - forgejo-runner/runner-secret.yaml
   - forgejo-runner/docker-registry-secret.yaml
   - forgejo-runner/volumes.yaml
@@ -19,6 +20,10 @@ resources:
   - forgejo-runner/nix-runner/deployment.yaml
   - forgejo-runner/nix-runner/runner-secret.yaml
   - forgejo-runner/nix-runner/attic-secret.yaml
+  - anubis/secret.yaml
+  - anubis/configmap.yaml
+  - anubis/deployment.yaml
+  - anubis/service.yaml
   - attic/secret.yaml
   - attic/configmap.yaml
   - attic/volume.yaml

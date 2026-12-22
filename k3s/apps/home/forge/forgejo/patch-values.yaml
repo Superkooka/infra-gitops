@@ -73,6 +73,10 @@ spec:
           PATH: /data/git/lfs
         metrics:
           ENABLED: true
+        # The .zip and .tar.gz of the repositories, made on demand: scrapers can fill the disk.
+        cron.archive_cleanup:
+          SCHEDULE: "@hourly"
+          OLDER_THAN: 2h
     signing:
       enabled: true
       gpgHome: /data/git/.gnupg

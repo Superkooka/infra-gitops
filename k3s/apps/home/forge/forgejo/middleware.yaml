@@ -1,0 +1,11 @@
+# Per client IP. Also covers /api and /v2, which do not go through Anubis. High enough for the
+# pulls of images and the CI.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: forgejo-ratelimit
+  namespace: forge
+spec:
+  rateLimit:
+    average: 50
+    burst: 200

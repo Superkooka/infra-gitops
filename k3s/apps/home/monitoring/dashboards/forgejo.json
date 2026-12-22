@@ -648,7 +648,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(traefik_service_requests_total{service=~\"forge-forgejo-http.*\"}[5m]))",
+          "expr": "sum(rate(traefik_service_requests_total{service=~\"forge-(forgejo-http|anubis).*\"}[5m]))",
           "refId": "A",
           "legendFormat": "Requests"
         }
@@ -706,7 +706,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(probe_success{ingress=\"forgejo\"})",
+          "expr": "min(probe_success{ingress=\"forgejo\"})",
           "refId": "A",
           "legendFormat": "__auto"
         }

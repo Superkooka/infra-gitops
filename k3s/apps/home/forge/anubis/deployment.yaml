@@ -1,0 +1,88 @@
+# Between Traefik and Forgejo, against the scrapers that ignore robots.txt.
+# To take it out of the way: point the path / of forgejo/ingress.yaml to forgejo-http:3000.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anubis
+  namespace: forge
+spec:
+  # The store is local to the pod: a second replica would not know the challenges of the first.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anubis
+  template:
+    metadata:
+      labels:
+        app: anubis
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: anubis
+          image: ghcr.io/techarohq/anubis:v1.29.1@sha256:077444e53e9b6b92ed8c6a71074b5327911109a6a8e1c87b57aa8ef03919f76d
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          env:
+            - name: BIND
+              value: ":8080"
+            - name: TARGET
+              value: http://forgejo-http:3000
+            - name: POLICY_FNAME
+              value: /etc/anubis/policy.yaml
+            - name: REDIRECT_DOMAINS
+              value: forge.superkooka.com
+            # Keeps the visitors verified when the pod restarts.
+            - name: ED25519_PRIVATE_KEY_HEX
+              valueFrom:
+                secretKeyRef:
+                  name: anubis-secret
+                  key: ED25519_PRIVATE_KEY_HEX
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/anubis
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: anubis-configmap
+        # Only the challenges in progress: nothing to keep.
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi
