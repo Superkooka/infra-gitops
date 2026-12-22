@@ -12,6 +12,10 @@ data:
       timeout: 3h
       fetch_timeout: 5s
       fetch_interval: 2s
+      envs:
+        # The builder of the images (base/forge/buildkit): buildctl reads it, and buildx takes it as the
+        # endpoint of its remote driver.
+        BUILDKIT_HOST: tcp://buildkitd.forge.svc.cluster.local:1234
       labels:
         # - php8.5:docker://dhi.io/php:8.5.8-dev@sha256:0b6b8a4cbf5cb15c22248f844fef63eb28759433495529d13b4e4ffe94bf1eb0
         # - node26:docker://dhi.io/node:26.4.0-0-dev@sha256:3b4441ab89d565be22657eaaee47fe1a4d92b21020faa47f0b8e3323cec514e2

@@ -35,10 +35,6 @@ data:
           url: https://forge.superkooka.com/
           uuid: d6ea18fa-9940-4a6c-94e7-475f3c28dc81
           token_url: file:/etc/runner-secret/.token
-        wow-addons:
-          url: https://forge.superkooka.com/
-          uuid: c8b55e40-368b-4925-ad70-9e410a3820d0
-          token_url: file:/etc/runner-secret/.token-wow-addons
         new-repo:
           url: https://forge.superkooka.com/
           uuid: 75073aa1-46bd-4f85-8934-fcb6d1e1c051
@@ -59,7 +55,3 @@ data:
     max-free = 26843545600
     # Two versions of a system have many identical files.
     auto-optimise-store = true
-
-    extra-substituters = https://attic.superkooka.com/wow-addons
-    extra-trusted-public-keys = wow-addons:DeyGEyDyDf1v5YO/+1YH7XftFjowtn36Ez7tuc5DRro=
-    netrc-file = /etc/nix-attic/netrc

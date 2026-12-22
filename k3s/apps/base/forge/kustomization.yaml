@@ -5,6 +5,10 @@ resources:
   - forgejo/helm-release.yaml
   - forgejo-runner/runner-configmap.yaml
   - forgejo-runner/deployment.yaml
+  - forgejo-runner/network-policy.yaml
+  - buildkit
+  - ci/network-policy.yaml
+  - ci/subid-configmap.yaml
   - git-pages/deployment.yaml
   - git-pages/service.yaml
   - perforce/deployment.yaml

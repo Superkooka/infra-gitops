@@ -3,6 +3,8 @@
 #
 # The daemon alone writes to the store, and builds in its sandbox. The jobs reach it through its
 # socket, in the store that dind mounts read-only.
+#
+# Every job can read the whole store: only repositories that may see each other's sources share it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,7 +22,11 @@ spec:
     metadata:
       labels:
         app: nix-forgejo-runner
+        ci: untrusted
     spec:
+      # As in base/forge/forgejo-runner/deployment.yaml. It matters most here: the daemon is root.
+      hostUsers: false
+      automountServiceAccountToken: false
       initContainers:
         # Puts Nix in the store, which hides the one of the image in the other containers. Copies
         # only what is missing: everything on a new volume, the new version after an update of the
@@ -56,7 +62,8 @@ spec:
             - "/nix/var/nix/profiles/default/bin/sh"
             - "-euc"
             - |
-              if [ -e /dev/kvm ]; then chmod 666 /dev/kvm; fi
+              # The jobs add their roots there as the uid 1000 of the rootless dind.
+              chown 1000:1000 /nix-roots
               exec nix-daemon
           env:
             - name: NIX_CONF_DIR
@@ -83,11 +90,16 @@ spec:
               subPath: nix-roots
             - name: nix-conf
               mountPath: /etc/nix-daemon
-            - name: nix-attic
-              mountPath: /etc/nix-attic
-              readOnly: true
+          # For the sandbox of the builds, within the user namespace of the pod.
           securityContext:
             privileged: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "8"
+              memory: 16Gi
 
       containers:
         - name: nix-forgejo-runner
@@ -119,14 +131,26 @@ spec:
               readOnly: true
 
         - name: dind
-          image: docker.io/docker:29.10.2-dind@sha256:ff6bd2b68a433ad63bb88db1db2087d0e6d1a5a913b3ca42dfe3cb3bd6475881
+          image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
           imagePullPolicy: IfNotPresent
           env:
             - name: DOCKER_TLS_CERTDIR
               value: /certs
+            - name: DOCKER_HOST
+              value: unix:///run/user/1000/docker.sock
           volumeMounts:
             - name: docker-certs
               mountPath: /certs
+            - name: docker-data
+              mountPath: /home/rootless/.local/share
+            - name: subid
+              mountPath: /etc/subuid
+              subPath: rootless
+              readOnly: true
+            - name: subid
+              mountPath: /etc/subgid
+              subPath: rootless
+              readOnly: true
             - name: store
               mountPath: /nix
               subPath: nix
@@ -134,12 +158,30 @@ spec:
             - name: store
               mountPath: /nix-roots
               subPath: nix-roots
+          # Rootless, as in base/forge/forgejo-runner/deployment.yaml. The root of a job is uid 1000
+          # here: the daemon sees it as an untrusted user, and /nix-roots is given to it.
           securityContext:
             privileged: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 8Gi
 
       volumes:
         - name: docker-certs
           emptyDir: {}
+        - name: docker-data
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: subid
+          configMap:
+            name: ci-subid
         - name: store
           persistentVolumeClaim:
             claimName: nix-runner-store-pvc
@@ -158,6 +200,8 @@ spec:
         - name: runner-secret
           secret:
             secretName: nix-runner-secret
-        - name: nix-attic
-          secret:
-            secretName: nix-runner-attic
+            items:
+              - key: .token
+                path: .token
+              - key: .token-new-repo
+                path: .token-new-repo

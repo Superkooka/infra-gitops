@@ -17,7 +17,8 @@ on:
 
 jobs:
   flux-upgrade:
-    runs-on: docker
+    # Not `docker`, which a runner shared with other users has too.
+    runs-on: personal
     container:
       image: node:26.15.1-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f
 

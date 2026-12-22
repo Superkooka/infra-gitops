@@ -10,14 +10,18 @@ resources:
   - forgejo/ingress.yaml
   - forgejo/middleware.yaml
   - forgejo-runner/runner-secret.yaml
-  - forgejo-runner/docker-registry-secret.yaml
   - forgejo-runner/volumes.yaml
   - forgejo-runner/personal-runner/configmap.yaml
   - forgejo-runner/personal-runner/deployment.yaml
+  - forgejo-runner/personal-runner/network-policy.yaml
+  - forgejo-runner/personal-runner/buildkit
   - forgejo-runner/personal-runner/runner-secret.yaml
+  - forgejo-runner/nix-runner
   - forgejo-runner/nix-runner/configmap.yaml
   - forgejo-runner/nix-runner/volume.yaml
-  - forgejo-runner/nix-runner/deployment.yaml
+  - forgejo-runner/nix-runner-wow-addons
+  - forgejo-runner/nix-runner-wow-addons/configmap.yaml
+  - forgejo-runner/nix-runner-wow-addons/volume.yaml
   - forgejo-runner/nix-runner/runner-secret.yaml
   - forgejo-runner/nix-runner/attic-secret.yaml
   - anubis/secret.yaml

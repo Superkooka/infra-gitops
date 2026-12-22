@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nix-forgejo-runner
+  namespace: forge
+spec:
+  template:
+    spec:
+      initContainers:
+        # Unchanged, but kustomize puts first the containers of the patch, and it must run before.
+        - name: install-nix
+        - name: nix-daemon
+          volumeMounts:
+            - name: nix-attic
+              mountPath: /etc/nix-attic
+              readOnly: true
+          resources:
+            limits:
+              cpu: "4"
+              memory: 8Gi
+      volumes:
+        - name: store
+          persistentVolumeClaim:
+            claimName: nix-runner-wow-addons-store-pvc
+        - name: runner-configfile
+          configMap:
+            name: nix-runner-wow-addons-configmap
+        - name: nix-conf
+          configMap:
+            name: nix-runner-wow-addons-configmap
+        - name: runner-secret
+          secret:
+            secretName: nix-runner-secret
+            items:
+              - key: .token-wow-addons
+                path: .token-wow-addons
+        - name: nix-attic
+          secret:
+            secretName: nix-runner-attic
