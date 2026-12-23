@@ -63,4 +63,15 @@ in
     enable = true;
     autodetect = true;
   };
+  # By serial number: sda and sdb swap between two boots, and the volumes of Longhorn are sd* too. To
+  # change with the disk.
+  services.prometheus.exporters.smartctl = {
+    enable = true;
+    devices = map (id: "/dev/disk/by-id/${id}") [
+      "ata-ST20000NM007D-3DJ103_WVT1ALRS"
+      "ata-ST20000NM007D-3DJ103_ZVTJKYFW"
+      "nvme-Samsung_SSD_9100_PRO_with_Heatsink_1TB_S7ZSNJ0YB02631B"
+    ];
+    maxInterval = "10m";
+  };
 }

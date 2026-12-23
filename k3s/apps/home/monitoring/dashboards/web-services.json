@@ -1,7 +1,7 @@
 {
   "uid": "homelab-web",
-  "title": "Web services",
-  "description": "Availability, certificates and traffic of the exposed services.",
+  "title": "Services",
+  "description": "Can the services be used?",
   "tags": [
     "homelab"
   ],
@@ -31,272 +31,118 @@
     "list": []
   },
   "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      },
-      {
-        "name": "Service down",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "red",
-        "expr": "probe_success == 0",
-        "step": "1m",
-        "titleFormat": "{{ingress}} down",
-        "textFormat": "{{instance}}",
-        "tagKeys": "namespace,ingress",
-        "useValueForTime": false,
-        "target": {
-          "expr": "probe_success == 0",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "App updates",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "blue",
-        "expr": "label_replace(changes(kube_deployment_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(changes(kube_statefulset_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(changes(kube_daemonset_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"daemonset\", \"(.+)\")",
-        "step": "1m",
-        "titleFormat": "{{workload}} updated",
-        "textFormat": "{{namespace}}",
-        "tagKeys": "namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "label_replace(changes(kube_deployment_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(changes(kube_statefulset_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(changes(kube_daemonset_metadata_generation[2m]) > 0, \"workload\", \"$1\", \"daemonset\", \"(.+)\")",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "Certificate renewals",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "green",
-        "expr": "changes(certmanager_certificate_expiration_timestamp_seconds[2m]) > 0",
-        "step": "1m",
-        "titleFormat": "Certificate {{name}} renewed",
-        "textFormat": "{{namespace}}",
-        "tagKeys": "namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "changes(certmanager_certificate_expiration_timestamp_seconds[2m]) > 0",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "type": "row",
-      "title": "Availability (checked from the cluster)",
       "id": 1,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
       "type": "table",
       "title": "Services",
-      "description": "",
+      "description": "Checked every minute from the cluster, through the public name. Down: open the service, then its logs. The availability does not count the time when og-server itself was down.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "probe_success",
           "refId": "A",
-          "legendFormat": "__auto",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target) (label_replace(label_replace(probe_success,\"target\",\"$1\",\"instance\",\"(?:https?://)?(.+?)/?\"),\"target\",\"$1\",\"service\",\"(.+)\"))",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "probe_http_status_code",
           "refId": "B",
-          "legendFormat": "__auto",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target) (label_replace(label_replace(probe_http_status_code > 0,\"target\",\"$1\",\"instance\",\"(?:https?://)?(.+?)/?\"),\"target\",\"$1\",\"service\",\"(.+)\"))",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "probe_duration_seconds",
           "refId": "C",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(probe_ssl_earliest_cert_expiry - time()) / 86400",
-          "refId": "D",
-          "legendFormat": "__auto",
+          "expr": "max by (target) (label_replace(label_replace(avg_over_time(probe_duration_seconds[1h]),\"target\",\"$1\",\"instance\",\"(?:https?://)?(.+?)/?\"),\"target\",\"$1\",\"service\",\"(.+)\"))",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
         },
         {
-          "id": "organize",
-          "options": {
-            "includeByName": {
-              "ingress": true,
-              "namespace": true,
-              "instance": true,
-              "Value #A": true,
-              "Value #B": true,
-              "Value #C": true,
-              "Value #D": true
-            },
-            "indexByName": {
-              "ingress": 0,
-              "namespace": 1,
-              "instance": 2,
-              "Value #A": 3,
-              "Value #B": 4,
-              "Value #C": 5,
-              "Value #D": 6
-            },
-            "renameByName": {
-              "ingress": "Ingress",
-              "namespace": "Namespace",
-              "instance": "URL",
-              "Value #A": "Status",
-              "Value #B": "HTTP code",
-              "Value #C": "Response time",
-              "Value #D": "Certificate (days left)"
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Status"
-              }
-            ]
-          }
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target) (label_replace(label_replace(avg_over_time(probe_success[30d]) and probe_success,\"target\",\"$1\",\"instance\",\"(?:https?://)?(.+?)/?\"),\"target\",\"$1\",\"service\",\"(.+)\"))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto",
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
             "cellOptions": {
               "type": "auto"
             }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Status"
+              "options": "Now"
             },
             "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 1
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
               {
                 "id": "mappings",
                 "value": [
                   {
                     "type": "value",
                     "options": {
-                      "0": {
-                        "text": "DOWN",
-                        "color": "red",
+                      "1": {
+                        "text": "Up",
+                        "color": "green",
                         "index": 0
                       },
-                      "1": {
-                        "text": "UP",
-                        "color": "green",
+                      "0": {
+                        "text": "Down",
+                        "color": "red",
                         "index": 1
                       }
                     }
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Response time"
-            },
-            "properties": [
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -304,8 +150,40 @@
                 }
               },
               {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HTTP code"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Response time (1 h)"
+            },
+            "properties": [
+              {
                 "id": "unit",
                 "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 170
               },
               {
                 "id": "thresholds",
@@ -313,7 +191,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
+                      "color": "text",
                       "value": null
                     },
                     {
@@ -322,15 +200,15 @@
                     },
                     {
                       "color": "red",
-                      "value": 3
+                      "value": 5
                     }
                   ]
                 }
               },
               {
-                "id": "color",
+                "id": "custom.cellOptions",
                 "value": {
-                  "mode": "thresholds"
+                  "type": "color-text"
                 }
               }
             ]
@@ -338,18 +216,20 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Certificate (days left)"
+              "options": "Available (30 days)"
             },
             "properties": [
               {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
+                "id": "unit",
+                "value": "percentunit"
               },
               {
-                "id": "unit",
-                "value": "none"
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 170
               },
               {
                 "id": "thresholds",
@@ -362,32 +242,20 @@
                     },
                     {
                       "color": "orange",
-                      "value": 7
+                      "value": 0.95
                     },
                     {
-                      "color": "green",
-                      "value": 21
+                      "color": "text",
+                      "value": 0.99
                     }
                   ]
                 }
               },
               {
-                "id": "color",
+                "id": "custom.cellOptions",
                 "value": {
-                  "mode": "thresholds"
+                  "type": "color-text"
                 }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Certificate (days left)"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 0
               }
             ]
           }
@@ -396,398 +264,417 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "fields": ""
-        },
         "sortBy": [
           {
-            "displayName": "Status",
+            "displayName": "Now",
             "desc": false
           }
         ]
       },
-      "id": 2,
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "target",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "target": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4
+            },
+            "renameByName": {
+              "target": "Service",
+              "Value #A": "Now",
+              "Value #B": "HTTP code",
+              "Value #C": "Response time (1 h)",
+              "Value #D": "Available (30 days)"
+            }
+          }
+        }
+      ],
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 0,
         "w": 24,
-        "h": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "h": 16
       }
     },
     {
-      "type": "timeseries",
-      "title": "Services up",
-      "description": "1 = up, 0 = down.",
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Outages",
+      "description": "When was it down: all at once (the network) or one service? A gap for all: og-server itself.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "probe_success",
-          "refId": "A",
-          "legendFormat": "{{ingress}}"
+          "expr": "min by (target) (label_replace(label_replace(probe_success,\"target\",\"$1\",\"instance\",\"(?:https?://)?(.+?)/?\"),\"target\",\"$1\",\"service\",\"(.+)\"))",
+          "editorMode": "code",
+          "range": true,
+          "legendFormat": "{{target}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Up",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "Down",
+                  "color": "red",
+                  "index": 1
+                }
+              }
             }
-          },
+          ],
           "color": {
-            "mode": "palette-classic"
+            "mode": "fixed",
+            "fixedColor": "text"
           },
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 3,
-      "gridPos": {
-        "x": 0,
-        "y": 11,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Response time",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "probe_duration_seconds",
-          "refId": "A",
-          "legendFormat": "{{ingress}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
           "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
+            "fillOpacity": 80,
+            "lineWidth": 0
           }
         },
         "overrides": []
       },
       "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
         "legend": {
+          "showLegend": false,
           "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "single"
         }
       },
-      "id": 4,
       "gridPos": {
-        "x": 12,
-        "y": 11,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 14
       }
     },
     {
+      "id": 3,
       "type": "row",
-      "title": "Traffic (Traefik)",
-      "id": 5,
+      "title": "What the visitors get, seen by Traefik",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 30,
         "w": 24,
         "h": 1
-      },
-      "panels": []
-    },
-    {
-      "type": "timeseries",
-      "title": "Requests per app",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total[5m])), \"app\", \"$1\", \"service\", \"(.+)@kubernetes\")",
-          "refId": "A",
-          "legendFormat": "{{app}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 6,
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
       }
     },
     {
-      "type": "timeseries",
-      "title": "Server errors (5xx) per app",
-      "description": "Requests that failed on the server side.",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{code=~\"5..\"}[5m])), \"app\", \"$1\", \"service\", \"(.+)@kubernetes\")",
-          "refId": "A",
-          "legendFormat": "{{app}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 7,
-      "gridPos": {
-        "x": 12,
-        "y": 20,
-        "w": 12,
-        "h": 8
-      },
+      "id": 4,
+      "type": "table",
+      "title": "Requests of the last 24 hours",
+      "description": "Which service fails or drags for its visitors, even though it answers the check? Forgejo: the pages go through Anubis first.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Slow requests: 95% of requests are faster than",
-      "description": "",
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket[5m]))), \"app\", \"$1\", \"service\", \"(.+)@kubernetes\")",
-          "refId": "A",
-          "legendFormat": "{{app}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 8,
-      "gridPos": {
-        "x": 0,
-        "y": 28,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "bargauge",
-      "title": "Requests per app (24h)",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(sum by (service) (increase(traefik_service_requests_total[24h])), \"app\", \"$1\", \"service\", \"(.+)@kubernetes\")",
-          "refId": "A",
-          "legendFormat": "{{app}}",
+          "expr": "sum by (app) (label_replace(increase(traefik_service_requests_total[24h]),\"app\",\"$1\",\"service\",\"(.+?)(?:-[0-9]+)?@.+\")) > 1",
+          "editorMode": "code",
           "instant": true,
-          "range": false
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (app) (label_replace(increase(traefik_service_requests_total{code=~\"5..\"}[24h]),\"app\",\"$1\",\"service\",\"(.+?)(?:-[0-9]+)?@.+\")) > 0.5",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (app, le) (label_replace(rate(traefik_service_request_duration_seconds_bucket[24h]),\"app\",\"$1\",\"service\",\"(.+?)(?:-[0-9]+)?@.+\"))) > 0",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "min": 0,
-          "color": {
-            "mode": "thresholds"
+          "custom": {
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
+            "cellOptions": {
+              "type": "auto"
+            }
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "blue",
+                "color": "text",
                 "value": null
               }
             ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors (5xx)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "95 % answered within"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Errors (5xx)",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "app",
+                "Value #A",
+                "Value #B",
+                "Value #C"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "app": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "app": "Service",
+              "Value #A": "Requests",
+              "Value #B": "Errors (5xx)",
+              "Value #C": "95 % answered within"
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 14
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Errors (5xx) per service",
+      "description": "Since when does it fail? Compare with the last deployment.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (app) (label_replace(increase(traefik_service_requests_total{code=~\"5..\"}[$__rate_interval]),\"app\",\"$1\",\"service\",\"(.+?)(?:-[0-9]+)?@.+\")) > 0",
+          "editorMode": "code",
+          "range": true,
+          "legendFormat": "{{app}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisSoftMin": 0,
+            "gradientMode": "none",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No error"
         },
         "overrides": []
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
         },
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
-      "id": 9,
       "gridPos": {
         "x": 12,
-        "y": 28,
+        "y": 31,
         "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "h": 14
       }
     }
   ]

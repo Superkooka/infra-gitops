@@ -31,8 +31,8 @@ spec:
               value: "1"
             - name: TRUSTED_REVERSE_PROXY_NETWORKS
               value: "10.42.0.0/16,10.43.0.0/16"
-            # Through Traefik the real client IP is used, so /metrics is
-            # refused from outside the cluster
+            # Whoever comes through Traefik is in the allowed networks too: a
+            # route refuses /metrics there (infrastructure/traefik-config)
             - name: METRICS_COLLECTOR
               value: "1"
             - name: METRICS_ALLOWED_NETWORKS

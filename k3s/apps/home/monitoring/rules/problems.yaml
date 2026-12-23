@@ -1,0 +1,250 @@
+# What needs a hand, one `problem` series each: `problem` says what, `target` says where. Read by the
+# overview dashboard. No alert is sent; the day there is an Alertmanager, these are the alerts.
+#   critical: something is broken, or data is at risk      warning: it will be
+# Tests: promtool test rules tests*.yaml
+groups:
+  - name: references
+    rules:
+      # The last commit of main, as Flux sees it on GitHub
+      - record: git_commit_info
+        expr: |
+          max by (commit_id) (label_replace(
+            gotk_resource_info{customresource_kind="GitRepository", name="flux-system"},
+            "commit_id", "$1", "revision", ".*sha1:(.+)"))
+
+  - name: problems
+    rules:
+      # --- Can the services be used?
+      - record: problem
+        labels: {severity: critical, problem: Service down}
+        expr: |
+          count by (target) (label_replace(label_replace(
+            avg_over_time(probe_success[5m]) < 0.5,
+            "target", "$1", "instance", "(?:https?://)?(.+?)/?"), "target", "$1", "service", "(.+)"))
+      - record: problem
+        labels: {severity: critical, problem: Database down}
+        expr: count by (target) (label_replace(max_over_time(pg_up[5m]) == 0, "target", "PostgreSQL", "", ""))
+      - record: problem
+        labels: {severity: critical, problem: Container that cannot start}
+        expr: |
+          count by (target) (label_join(
+            max_over_time(kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|CreateContainerConfigError|ErrImagePull|ImagePullBackOff"}[10m]) == 1,
+            "target", "/", "namespace", "container"))
+      - record: problem
+        labels: {severity: warning, problem: Pods missing}
+        # The count: a new series, after a deployment or a reboot, has not had its 15 minutes yet
+        expr: |
+          count by (target) (
+            label_join(
+              min_over_time(kube_deployment_status_replicas_unavailable[15m]) > 0
+                and count_over_time(kube_deployment_status_replicas_unavailable[15m]) > 10,
+              "target", "/", "namespace", "deployment")
+            or label_join(
+              min_over_time((kube_statefulset_replicas - kube_statefulset_status_replicas_ready)[15m:1m]) > 0
+                and count_over_time((kube_statefulset_replicas - kube_statefulset_status_replicas_ready)[15m:1m]) > 10,
+              "target", "/", "namespace", "statefulset")
+            or label_join(
+              min_over_time(kube_daemonset_status_number_unavailable[15m]) > 0
+                and count_over_time(kube_daemonset_status_number_unavailable[15m]) > 10,
+              "target", "/", "namespace", "daemonset"))
+      - record: problem
+        labels: {severity: warning, problem: Container killed for lack of memory}
+        expr: |
+          count by (target) (label_join(
+            kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+              and on (namespace, pod, container) increase(kube_pod_container_status_restarts_total[6h]) > 0,
+            "target", "/", "namespace", "container"))
+      - record: problem
+        labels: {severity: warning, problem: Job failed}
+        # A CronJob keeps its last failed Job for ever: a day is enough to see it
+        expr: |
+          count by (target) (label_join(
+            kube_job_failed{condition="true"} == 1
+              unless on (namespace, job_name) (
+                time() - kube_job_created > 86400 and on (namespace, job_name) kube_job_owner{owner_kind="CronJob"}),
+            "target", "/", "namespace", "job_name"))
+      - record: problem
+        labels: {severity: warning, problem: Job started again and again}
+        expr: count by (target) (label_join(changes(kube_job_created[1h]) > 5, "target", "/", "namespace", "job_name"))
+      - record: problem
+        labels: {severity: warning, problem: Certificate not renewed}
+        expr: |
+          count by (target) (label_join(
+            max by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 14 * 86400,
+            "target", "/", "namespace", "name"))
+
+      # --- Is the last push deployed?
+      - record: problem
+        labels: {severity: warning, problem: Not deployed by Flux}
+        expr: |
+          count by (target) (label_join(
+            sum by (customresource_kind, name) (count_over_time(gotk_resource_info{ready=~"False|Unknown"}[15m])) > 12,
+            "target", " ", "customresource_kind", "name"))
+      - record: problem
+        labels: {severity: warning, problem: Suspended in Flux}
+        expr: count by (target) (label_join(gotk_resource_info{suspended="true"}, "target", " ", "customresource_kind", "name"))
+      - record: problem
+        labels: {severity: warning, problem: NixOS deployment failed}
+        expr: |
+          count by (target) (label_replace(
+            {__name__=~"comin_last_(eval|build|deployment)_failed"} == 1,
+            "target", "$1", "instance", "(.+)"))
+      # og-sentinel can take a while to build
+      - record: problem
+        labels: {severity: warning, problem: NixOS not on the last commit}
+        expr: |
+          count by (target) (label_replace(
+            min_over_time((
+              count by (instance) (nixos_running_commit_info unless on (commit_id) git_commit_info)
+                or 0 * count by (instance) (nixos_running_commit_info)
+            )[2h:5m]) > 0
+              and on (instance) count_over_time((count by (instance) (nixos_running_commit_info))[2h:5m]) > 20,
+            "target", "$1", "instance", "(.+)"))
+      - record: problem
+        labels: {severity: warning, problem: NixOS deployments suspended}
+        expr: count by (target) (label_replace(comin_is_suspended == 1, "target", "$1", "instance", "(.+)"))
+
+      # --- Is the data safe?
+      - record: problem
+        labels: {severity: critical, problem: RAID without redundancy}
+        expr: count by (target) (label_join(node_md_degraded > 0, "target", " ", "instance", "device"))
+      # Sectors that cannot be read, or more and more of them replaced
+      - record: problem
+        labels: {severity: critical, problem: Disk failing}
+        expr: |
+          count by (target) (label_replace(
+            smartctl_device_smart_status == 0
+              or smartctl_device_critical_warning > 0
+              or smartctl_device_percentage_used > 90
+              or smartctl_device_attribute{attribute_id=~"197|198", attribute_value_type="raw"} > 0
+              or delta(smartctl_device_attribute{attribute_id="5", attribute_value_type="raw"}[7d]) > 0,
+            "target", "$1", "device", "(.+)"))
+      # A disk that did not answer when the exporter started has no metric of its own, only the count
+      # tells. One that stops answering later keeps its last values: its hours no longer increase
+      - record: problem
+        labels: {severity: critical, problem: Disk that does not answer to SMART}
+        expr: |
+          count by (target) (
+            label_replace(
+              smartctl_devices > on (instance) (count by (instance) (smartctl_device_smart_status) or on (instance) 0 * smartctl_devices),
+              "target", "$1", "instance", "(.+)")
+            or label_replace(
+              changes(smartctl_device_power_on_seconds{device=~"ata-.+"}[3h]) == 0
+                and count_over_time(smartctl_device_power_on_seconds[3h]) > 80,
+              "target", "$1", "device", "(.+)"))
+      - record: problem
+        labels: {severity: critical, problem: File system errors}
+        expr: |
+          count by (target) (label_join(
+            node_ext4_errors > 0 or node_btrfs_device_errors_total > 0 or node_filesystem_readonly{fstype!="vfat"} > 0,
+            "target", " ", "instance", "device"))
+      - record: problem
+        labels: {severity: critical, problem: Volume degraded}
+        expr: |
+          count by (target) (label_join(
+            longhorn_volume_robustness{state=~"degraded|faulted"} == 1,
+            "target", "/", "pvc_namespace", "pvc"))
+      # A backup each week; a volume never backed up has a date of 0. A new one waits for its first Sunday,
+      # and one that nothing uses any more keeps its last backup
+      - record: problem
+        labels: {severity: warning, problem: Backup missing or too old}
+        expr: |
+          count by (target) (label_join(
+            max by (pvc_namespace, pvc) (time() - longhorn_volume_last_backup_at > 8 * 86400)
+              and on (pvc_namespace, pvc) max_over_time(longhorn_volume_last_backup_at[1d] offset 8d)
+              unless on (pvc_namespace, pvc) (
+                longhorn_volume_last_backup_at > 0
+                  and on (pvc_namespace, pvc) min_over_time(longhorn_volume_state{state="detached"}[8d]) == 1)
+              unless on (pvc_namespace, pvc) label_replace(label_replace(
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_no_backup="enabled"},
+                "pvc", "$1", "persistentvolumeclaim", "(.+)"), "pvc_namespace", "$1", "namespace", "(.+)"),
+            "target", "/", "pvc_namespace", "pvc"))
+      - record: problem
+        labels: {severity: critical, problem: Backups out of reach}
+        expr: count by (target) (label_replace(longhorn_backup_target_status{condition="unavailable"} == 1, "target", "Longhorn", "", ""))
+      - record: problem
+        labels: {severity: warning, problem: Mirror too old}
+        expr: |
+          count by (target) (label_replace(
+            time() - git_mirror_last_success_timestamp_seconds > 6 * 3600,
+            "target", "$1", "mirror", "(.+)"))
+
+      # --- What is about to run out?
+      - record: problem
+        labels: {severity: warning, problem: Disk almost full}
+        expr: |
+          count by (target) (label_join(
+            node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.1,
+            "target", " ", "instance", "mountpoint"))
+      - record: problem
+        labels: {severity: warning, problem: Volume almost full}
+        expr: |
+          count by (target) (label_join(
+            kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.9
+              or kubelet_volume_stats_inodes_used / kubelet_volume_stats_inodes > 0.9,
+            "target", "/", "namespace", "persistentvolumeclaim"))
+      - record: problem
+        labels: {severity: warning, problem: Memory almost full}
+        expr: |
+          count by (target) (label_replace(
+            avg_over_time(node_memory_MemAvailable_bytes[10m]) / avg_over_time(node_memory_MemTotal_bytes[10m]) < 0.1,
+            "target", "$1", "instance", "(.+)"))
+
+      # --- The machines
+      - record: problem
+        labels: {severity: critical, problem: Machine out of reach}
+        expr: count by (target) (label_replace(max_over_time(up{job="node"}[5m]) == 0, "target", "$1", "instance", "(.+)"))
+      - record: problem
+        labels: {severity: warning, problem: System service failed}
+        expr: |
+          count by (target) (label_join(
+            min_over_time(node_systemd_unit_state{state="failed"}[5m]) == 1,
+            "target", " ", "instance", "name"))
+      # The Raspberry Pi slows down at 80, the processor of og-server at 95; the hard disks are made for
+      # 60 at most
+      - record: problem
+        labels: {severity: warning, problem: Too hot}
+        expr: |
+          count by (target) (label_replace(
+            max by (instance) (avg_over_time(node_hwmon_temp_celsius[10m])) > 90
+              or max by (instance) (avg_over_time(node_hwmon_temp_celsius{instance="og-sentinel"}[10m])) > 75
+              or max by (instance) (smartctl_device_temperature{temperature_type="current", device=~"ata-.+"}) > 55
+              or max by (instance) (smartctl_device_temperature{temperature_type="current"}) > 70,
+            "target", "$1", "instance", "(.+)"))
+      # The power supply of the Raspberry Pi is too weak: it slows down, and corrupts its SD card. The
+      # exporter takes the alarm for millivolts: 0.001 rather than 1
+      - record: problem
+        labels: {severity: warning, problem: Voltage too low}
+        expr: |
+          count by (target) (label_replace(
+            max_over_time(node_hwmon_in_lcrit_alarm_volts[1h]) > 0,
+            "target", "$1", "instance", "(.+)"))
+
+      # --- The monitoring itself
+      - record: problem
+        labels: {severity: warning, problem: Metrics not collected}
+        expr: |
+          count by (target) (
+            label_join(
+              max_over_time(up{job!~"node|blackbox-.+"}[15m]) == 0 and count_over_time(up[15m]) > 5,
+              "target", " ", "job", "instance")
+            or label_replace(max(max_over_time(up{job=~"blackbox-.+"}[15m])) == 0, "target", "blackbox", "", "")
+            # A pod that does not exist is not even down
+            or label_replace(absent_over_time(kube_pod_info[15m]), "target", "kube-state-metrics", "", "")
+            or label_replace(absent_over_time(longhorn_volume_robustness[15m]), "target", "Longhorn", "", "")
+            or label_replace(absent_over_time(up{job="logs"}[15m]), "target", "Loki and Alloy", "", ""))
+      - record: problem
+        labels: {severity: critical, problem: Prometheus cannot write its data}
+        expr: |
+          count by (target) (label_replace(
+            increase(prometheus_tsdb_compactions_failed_total[4h]) > 0
+              or increase(prometheus_tsdb_wal_truncations_failed_total[4h]) > 0,
+            "target", "Prometheus", "", ""))
+      - record: problem
+        labels: {severity: warning, problem: Logs lost}
+        expr: |
+          count by (target) (label_replace(
+            # too_far_behind: the lines that Alloy reads again when it starts, which Loki already has
+            increase(loki_discarded_samples_total{reason!="too_far_behind"}[1h]) > 0
+              or increase(loki_process_dropped_lines_total{reason="ratelimit_drop_stage"}[1h]) > 0,
+            "target", "$1", "app", "(.+)"))

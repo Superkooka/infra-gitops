@@ -125,11 +125,26 @@ in
               pkgs.gawk
             ];
             script = ''
+              # For the textfile collector of node_exporter. Also before the fetch: the metrics are
+              # gone with /run after a reboot, and a source that no longer answers must show.
+              publish() (
+                [ -e info/web/last-modified ] || return 0
+                umask 022
+                metric=git_mirror_last_success_timestamp_seconds
+                {
+                  echo "# HELP $metric End of the last successful fetch of the mirror."
+                  echo "# TYPE $metric gauge"
+                  echo "$metric{mirror=\"${name}\"} $(stat -c %Y info/web/last-modified)"
+                } > "$RUNTIME_DIRECTORY/${name}.tmp"
+                mv "$RUNTIME_DIRECTORY/${name}.tmp" "$RUNTIME_DIRECTORY/${name}.prom"
+              )
+
               repo=${lib.escapeShellArg "${directory}/${name}.git"}
               url=${lib.escapeShellArg repo.url}
 
               git init --quiet --bare "$repo"
               cd "$repo"
+              publish
               git config remote.origin.url "$url"
               # Branches and tags only: not the refs of pull requests that forges add.
               git config --unset-all remote.origin.fetch || true
@@ -152,12 +167,15 @@ in
               mkdir -p info/web
               git for-each-ref --sort=-committerdate --count=1 --format='%(committerdate:iso8601)' \
                 refs/heads > info/web/last-modified
+              publish
             '';
             serviceConfig = {
               Type = "oneshot";
               User = "git-mirror";
               Group = cfg.group;
               UMask = "0027";
+              RuntimeDirectory = "metrics/git-mirrors";
+              RuntimeDirectoryPreserve = true;
               StateDirectory = "git-mirrors";
               StateDirectoryMode = "0750";
               ProtectSystem = "strict";

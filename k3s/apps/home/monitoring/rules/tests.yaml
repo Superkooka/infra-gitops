@@ -1,0 +1,172 @@
+# promtool test rules tests*.yaml
+rule_files:
+  - problems.yaml
+  - public.yaml
+evaluation_interval: 1m
+group_eval_order: [references, problems, public, public-availability]
+
+tests:
+  - name: everything is broken
+    interval: 1m
+    input_series:
+      # Answers now and then
+      - {series: 'probe_success{instance="https://seafile.example/"}', values: 0x176 1 0 1 0x20}
+      - {series: 'probe_success{instance="192.168.0.11:22", service="Forgejo SSH"}', values: 0x200}
+      - {series: 'pg_up', values: 0x200}
+      - {series: 'kube_pod_container_status_waiting_reason{namespace="media", pod="a", container="mariadb", reason="CrashLoopBackOff"}', values: '1 _ _ _ 1x196'}
+      - {series: 'kube_deployment_status_replicas_unavailable{namespace="media", deployment="seafile"}', values: 1x200}
+      - {series: 'kube_statefulset_replicas{namespace="monitoring", statefulset="loki"}', values: 1x200}
+      - {series: 'kube_statefulset_status_replicas_ready{namespace="monitoring", statefulset="loki"}', values: 0x200}
+      - {series: 'kube_daemonset_status_number_unavailable{namespace="monitoring", daemonset="alloy"}', values: 1x200}
+      - {series: 'kube_pod_container_status_last_terminated_reason{namespace="game", pod="b", container="wings", reason="OOMKilled"}', values: 1x200}
+      - {series: 'kube_pod_container_status_restarts_total{namespace="game", pod="b", container="wings"}', values: 0x100 1x100}
+      - {series: 'kube_job_failed{namespace="game", job_name="wipe", condition="true"}', values: 1x200}
+      - {series: 'kube_job_created{namespace="kube-system", job_name="helm-install"}', values: 0+60x200}
+      - {series: 'certmanager_certificate_expiration_timestamp_seconds{namespace="forge", name="forge-tls"}', values: 864000x200}
+      # Tries again and again
+      - {series: 'gotk_resource_info{customresource_kind="HelmRelease", name="loki", ready="False"}', values: '1x160 1 1 1 _ _ _ _ _ 1 1 1 _ _ _ _ _ 1 1 1 _ _ _ _ _ 1 1 1 _ _ _ _ _'}
+      - {series: 'gotk_resource_info{customresource_kind="HelmRelease", name="loki", ready="Unknown"}', values: '_x161 _ _ _ 1 1 1 1 1 _ _ _ 1 1 1 1 1 _ _ _ 1 1 1 1 1 _ _ _ 1 1 1 1 1'}
+      - {series: 'gotk_resource_info{customresource_kind="Kustomization", name="apps", ready="True", suspended="true"}', values: 1x200}
+      - {series: 'gotk_resource_info{customresource_kind="GitRepository", name="flux-system", ready="True", revision="main@sha1:new"}', values: 1x200}
+      - {series: 'comin_last_eval_failed{instance="og-server"}', values: 1x200}
+      - {series: 'comin_is_suspended{instance="og-server"}', values: 1x200}
+      - {series: 'nixos_running_commit_info{instance="og-server", commit_id="old"}', values: 1x200}
+      - {series: 'node_md_degraded{instance="og-server", device="md0"}', values: 1x200}
+      - {series: 'smartctl_devices{instance="og-server"}', values: 3x200}
+      - {series: 'smartctl_device_smart_status{instance="og-server", device="nvme"}', values: 1x200}
+      - {series: 'smartctl_device_smart_status{instance="og-server", device="ata-A"}', values: 0x200}
+      - {series: 'smartctl_device_power_on_seconds{instance="og-server", device="ata-A"}', values: 0+60x200}
+      # Dead since the exporter started
+      - {series: 'smartctl_device_power_on_seconds{instance="og-server", device="ata-B"}', values: 7200x200}
+      - {series: 'node_ext4_errors{instance="og-sentinel", device="mmcblk0p2"}', values: 2x200}
+      - {series: 'longhorn_volume_robustness{pvc_namespace="forge", pvc="forgejo", state="degraded"}', values: 1x200}
+      - {series: 'longhorn_backup_target_status{condition="unavailable"}', values: 1x200}
+      - {series: 'git_mirror_last_success_timestamp_seconds{instance="og-sentinel", mirror="disko"}', values: -86400x200}
+      - {series: 'node_filesystem_avail_bytes{instance="og-server", mountpoint="/"}', values: 5x200}
+      - {series: 'node_filesystem_size_bytes{instance="og-server", mountpoint="/"}', values: 100x200}
+      - {series: 'kubelet_volume_stats_used_bytes{namespace="game", persistentvolumeclaim="wings"}', values: 95x200}
+      - {series: 'kubelet_volume_stats_capacity_bytes{namespace="game", persistentvolumeclaim="wings"}', values: 100x200}
+      - {series: 'node_memory_MemAvailable_bytes{instance="og-server"}', values: 5x200}
+      - {series: 'node_memory_MemTotal_bytes{instance="og-server"}', values: 100x200}
+      - {series: 'up{job="node", instance="og-sentinel"}', values: 0x200}
+      - {series: 'up{job="longhorn", instance="10.42.0.48:9500"}', values: 0x200}
+      - {series: 'node_systemd_unit_state{instance="og-server", name="nfs-server.service", state="failed"}', values: 1x200}
+      - {series: 'node_hwmon_temp_celsius{instance="og-sentinel", chip="cpu", sensor="temp1"}', values: 78x200}
+      - {series: 'node_hwmon_in_lcrit_alarm_volts{instance="og-sentinel", chip="soc:firmware_raspberrypi_hwmon", sensor="in0"}', values: 0.001 0x199}
+      - {series: 'prometheus_tsdb_compactions_failed_total', values: 0x100 1x100}
+      - {series: 'up{job="blackbox-services", instance="192.168.0.11:22"}', values: 0x200}
+      - {series: 'loki_process_dropped_lines_total{app="alloy", reason="ratelimit_drop_stage"}', values: 0+10x200}
+    promql_expr_test:
+      - expr: problem
+        eval_time: 180m
+        exp_samples:
+          - {value: 1, labels: 'problem{severity="critical", problem="Service down", target="seafile.example"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Service down", target="Forgejo SSH"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Database down", target="PostgreSQL"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Container that cannot start", target="media/mariadb"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Pods missing", target="media/seafile"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Pods missing", target="monitoring/loki"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Pods missing", target="monitoring/alloy"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Job started again and again", target="kube-system/helm-install"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Container killed for lack of memory", target="game/wings"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Job failed", target="game/wipe"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Certificate not renewed", target="forge/forge-tls"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Not deployed by Flux", target="HelmRelease loki"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Suspended in Flux", target="Kustomization apps"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="NixOS deployment failed", target="og-server"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="NixOS not on the last commit", target="og-server"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="NixOS deployments suspended", target="og-server"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="RAID without redundancy", target="og-server md0"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Disk failing", target="ata-A"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Disk that does not answer to SMART", target="og-server"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Disk that does not answer to SMART", target="ata-B"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="File system errors", target="og-sentinel mmcblk0p2"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Volume degraded", target="forge/forgejo"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Backups out of reach", target="Longhorn"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Mirror too old", target="disko"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Disk almost full", target="og-server /"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Volume almost full", target="game/wings"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Memory almost full", target="og-server"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Machine out of reach", target="og-sentinel"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="System service failed", target="og-server nfs-server.service"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Too hot", target="og-sentinel"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="longhorn 10.42.0.48:9500"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="blackbox"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="kube-state-metrics"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="Loki and Alloy"}'}
+          - {value: 1, labels: 'problem{severity="critical", problem="Prometheus cannot write its data", target="Prometheus"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Logs lost", target="alloy"}'}
+      # The drop at the start has been over for an hour here
+      - expr: problem{problem="Voltage too low"}
+        eval_time: 30m
+        exp_samples:
+          - {value: 1, labels: 'problem{severity="warning", problem="Voltage too low", target="og-sentinel"}'}
+
+  - name: nothing to say, the blips and the exceptions included
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{instance="https://seafile.example/"}', values: 1x176 0 0 1x20}
+      - {series: 'kube_deployment_status_replicas_unavailable{namespace="media", deployment="seafile"}', values: 0x170 1x9 0x20}
+      - {series: 'gotk_resource_info{customresource_kind="GitRepository", name="flux-system", ready="True", revision="main@sha1:old"}', values: 1x100 _x100}
+      - {series: 'gotk_resource_info{customresource_kind="GitRepository", name="flux-system", ready="True", revision="main@sha1:new"}', values: _x101 1x100}
+      # Just created
+      - {series: 'kube_deployment_status_replicas_unavailable{namespace="media", deployment="new"}', values: _x176 1x5}
+      - {series: 'kube_statefulset_replicas{namespace="media", statefulset="new"}', values: _x176 1x5}
+      - {series: 'kube_statefulset_status_replicas_ready{namespace="media", statefulset="new"}', values: _x176 0x5}
+      - {series: 'kube_daemonset_status_number_unavailable{namespace="media", daemonset="new"}', values: _x176 1x5}
+      - {series: 'up{job="kubernetes-pods", instance="10.42.0.99:3000"}', values: _x178 0x5}
+      # The OCI ones have no state
+      - {series: 'gotk_resource_info{customresource_kind="HelmRepository", name="charts"}', values: 1x200}
+      # Deployed ten minutes after the push
+      - {series: 'nixos_running_commit_info{instance="og-server", commit_id="old"}', values: 1x110 _x100}
+      - {series: 'nixos_running_commit_info{instance="og-server", commit_id="new"}', values: _x111 1x100}
+      - {series: 'smartctl_devices{instance="og-server"}', values: 1x200}
+      - {series: 'smartctl_device_smart_status{instance="og-server", device="nvme"}', values: 1x200}
+      # Just started: too soon to say that the hours do not increase
+      - {series: 'smartctl_device_power_on_seconds{instance="og-server", device="ata-A"}', values: _x130 7200x70}
+      - {series: 'node_hwmon_in_lcrit_alarm_volts{instance="og-sentinel", chip="soc:firmware_raspberrypi_hwmon", sensor="in0"}', values: 0x200}
+      # The last failure of a CronJob, two days ago, and a Job that succeeded at its second try
+      - {series: 'kube_job_failed{namespace="game", job_name="cron-1", condition="true"}', values: 1x200}
+      - {series: 'kube_job_created{namespace="game", job_name="cron-1"}', values: -172800x200}
+      - {series: 'kube_job_owner{namespace="game", job_name="cron-1", owner_kind="CronJob"}', values: 1x200}
+      - {series: 'kube_job_failed{namespace="game", job_name="retried", condition="true"}', values: 0x200}
+      # Alloy started again and read its files from the start
+      - {series: 'loki_discarded_samples_total{app="loki", reason="too_far_behind"}', values: 0x170 65x30}
+      - {series: 'loki_process_dropped_lines_total{app="alloy", reason="info"}', values: 0+500x200}
+      - {series: 'kube_statefulset_replicas{namespace="monitoring", statefulset="loki"}', values: 1x200}
+      - {series: 'kube_statefulset_status_replicas_ready{namespace="monitoring", statefulset="loki"}', values: 1x200}
+      - {series: 'kube_pod_info{namespace="monitoring", pod="loki-0"}', values: 1x200}
+      - {series: 'longhorn_volume_robustness{pvc_namespace="forge", pvc="forgejo", state="degraded"}', values: 0x200}
+      - {series: 'up{job="logs", instance="loki"}', values: 1x200}
+      - {series: 'smartctl_device_attribute{instance="og-server", device="ata-A", attribute_id="5", attribute_value_type="raw"}', values: 8x200}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="forge", pvc="forgejo"}', values: -500000x200}
+      - {series: 'node_md_degraded{instance="og-server", device="md0"}', values: 0x200}
+      - {series: 'node_hwmon_temp_celsius{instance="og-server", chip="cpu", sensor="temp1"}', values: 85x200}
+      - {series: 'node_filesystem_readonly{instance="og-server", device="/dev/nvme0n1p1", fstype="vfat"}', values: 1x200}
+      - {series: 'up{job="node", instance="og-sentinel"}', values: 1x176 0 0 1x20}
+      - {series: 'up{job="blackbox-ingresses", instance="a"}', values: 0x200}
+      - {series: 'up{job="blackbox-ingresses", instance="b"}', values: 1x200}
+    promql_expr_test:
+      - expr: problem
+        eval_time: 180m
+
+  - name: the public series carry nothing else than their two labels
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="blackbox-ingresses", namespace="forge", instance="https://forge.superkooka.com/"}', values: 1x60}
+      - {series: 'probe_success{job="blackbox-services", instance="https://forge.superkooka.com/api/healthz", service="Forgejo"}', values: 0x60}
+      - {series: 'probe_success{job="blackbox-services", instance="192.168.0.11:22", service="Forgejo SSH"}', values: 1x30 0x30}
+      - {series: 'traefik_service_requests_total{instance="10.42.0.36:9100", pod="traefik", service="forge-anubis-8080@kubernetes", method="GET", code="200"}', values: 0+60x60}
+      - {series: 'traefik_service_requests_total{instance="10.42.0.36:9100", pod="traefik", service="forge-forgejo-http-3000@kubernetes", method="GET", code="502"}', values: 0+60x60}
+      - {series: 'traefik_service_requests_total{instance="10.42.0.36:9100", pod="traefik", service="media-jellyfin-8096@kubernetes", method="GET", code="200"}', values: 0+600x60}
+    promql_expr_test:
+      # Anubis answers, Forgejo does not
+      - expr: '{__name__=~"public:.+", service="Forgejo"}'
+        eval_time: 60m
+        exp_samples:
+          - {value: 0, labels: 'public:up{service="Forgejo", component="Website"}'}
+          - {value: 0, labels: 'public:up{service="Forgejo", component="Git over SSH"}'}
+          - {value: 0, labels: 'public:availability:30d{service="Forgejo", component="Website"}'}
+          - {value: 0.5081967213114754, labels: 'public:availability:30d{service="Forgejo", component="Git over SSH"}'}
+          - {value: 2, labels: 'public:requests:rate5m{service="Forgejo"}'}
+          - {value: 1, labels: 'public:errors:rate5m{service="Forgejo"}'}

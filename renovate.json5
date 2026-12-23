@@ -113,8 +113,8 @@
     },
     {
       "matchPackageNames": [
-        "/(^|/)grafana-community/helm-charts/grafana$/",
-        "/(^|/)grafana/grafana$/",
+        "/(^|/)grafana-community/helm-charts/(grafana|loki)$/",
+        "/(^|/)grafana/(grafana|alloy)$/",
         "/(^|/)prometheus-community/charts/prometheus(-blackbox-exporter)?$/"
       ],
       "groupName": "monitoring"

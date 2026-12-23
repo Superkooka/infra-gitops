@@ -1,0 +1,52 @@
+# The only series the public dashboards read, so what they can ever show: numbers for a whole service.
+# No other label than `service` and `component`: neither address, path, repository, version nor machine.
+groups:
+  - name: public
+    rules:
+      - record: public:up
+        labels: {service: Forgejo, component: Website}
+        # Anubis answers without Forgejo, and the other way round
+        expr: |
+          min(probe_success{instance="https://forge.superkooka.com/"} or probe_success{service="Forgejo"})
+      - record: public:up
+        labels: {service: Forgejo, component: Git over SSH}
+        expr: min(probe_success{service="Forgejo SSH"})
+      - record: public:up
+        labels: {service: Forgejo, component: Packages}
+        expr: min(probe_success{instance="https://forge.superkooka.com/v2"})
+      - record: public:up
+        labels: {service: Forgejo, component: Pages}
+        expr: min(probe_success{service="Forgejo Pages"})
+      - record: public:up
+        labels: {service: BookAtlas, component: Website}
+        expr: min(probe_success{instance="https://bookatlas.superkooka.com/"})
+      - record: public:up
+        labels: {service: BookAtlas, component: Maps}
+        expr: min(probe_success{instance="https://maps.bookatlas.superkooka.com/"})
+
+      - record: public:response_seconds
+        labels: {service: Forgejo}
+        expr: avg(avg_over_time(probe_duration_seconds{instance="https://forge.superkooka.com/"}[5m]))
+      - record: public:response_seconds
+        labels: {service: BookAtlas}
+        expr: avg(avg_over_time(probe_duration_seconds{instance="https://bookatlas.superkooka.com/"}[5m]))
+
+      - record: public:requests:rate5m
+        labels: {service: Forgejo}
+        expr: sum(rate(traefik_service_requests_total{service=~"forge-(anubis|forgejo-http|git-pages)-.+"}[5m]))
+      - record: public:requests:rate5m
+        labels: {service: BookAtlas}
+        expr: sum(rate(traefik_service_requests_total{service=~"game-bookatlas-.+"}[5m]))
+      - record: public:errors:rate5m
+        labels: {service: Forgejo}
+        expr: sum(rate(traefik_service_requests_total{service=~"forge-(anubis|forgejo-http|git-pages)-.+", code=~"5.."}[5m])) or vector(0)
+      - record: public:errors:rate5m
+        labels: {service: BookAtlas}
+        expr: sum(rate(traefik_service_requests_total{service=~"game-bookatlas-.+", code=~"5.."}[5m])) or vector(0)
+
+  # Once here rather than on each visit
+  - name: public-availability
+    interval: 5m
+    rules:
+      - record: public:availability:30d
+        expr: avg_over_time(public:up[30d])

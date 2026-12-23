@@ -1,0 +1,30 @@
+# For the journal of the hosts (nix/system/journal.alloy). By the address of og-server, without TLS: no
+# name nor certificate to depend on, and the lines are already anonymised. It can only write.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: local-network
+  namespace: monitoring
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.168.0.0/24
+      # og-server itself, seen through the bridge of the pods.
+      - 10.42.0.0/16
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: loki-push
+  namespace: monitoring
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`192.168.0.11`) && Path(`/loki/api/v1/push`) && Method(`POST`)
+      kind: Rule
+      middlewares:
+        - name: local-network
+      services:
+        - name: loki
+          port: 3100

@@ -12,8 +12,90 @@ spec:
           mountPath: /etc/secrets/forgejo
           secretName: forgejo-metrics-token-secret
           readOnly: true
+      extraConfigmapMounts:
+        - name: rules
+          mountPath: /etc/prometheus/rules
+          configMap: prometheus-rules
+          readOnly: true
+    configmapReload:
+      prometheus:
+        # Reloads Prometheus when the rules change
+        extraVolumeDirs:
+          - /etc/prometheus/rules
+        extraConfigmapMounts:
+          - name: rules
+            mountPath: /etc/prometheus/rules
+            configMap: prometheus-rules
+            readOnly: true
 
     scrapeConfigs:
+      # The machines (nix/system/monitoring.nix). og-sentinel by its name, which the DHCP of the router
+      # keeps up to date, og-server by the fixed address of the manifests
+      node:
+        static_configs: &hosts
+          - targets: ["192.168.0.11"]
+            labels:
+              instance: og-server
+          - targets: ["og-sentinel"]
+            labels:
+              instance: og-sentinel
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:9101
+      comin:
+        static_configs: *hosts
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:4243
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: drop
+            regex: go_.+|process_.+|promhttp_.+
+      fail2ban:
+        static_configs: *hosts
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:9191
+      # A disk that no longer answers can hold the scrape for long
+      smartctl:
+        scrape_interval: 2m
+        scrape_timeout: 110s
+        static_configs:
+          - targets: ["192.168.0.11:9633"]
+            labels:
+              instance: og-server
+
+      # What has no Ingress, or whose Ingress does not tell enough: the page of Forgejo is the one of
+      # Anubis, which answers without it
+      blackbox-services:
+        metrics_path: /probe
+        static_configs:
+          - targets: ["https://forge.superkooka.com/api/healthz"]
+            labels: {service: Forgejo, __param_module: http_ok}
+          - targets: ["192.168.0.11:22"]
+            labels: {service: Forgejo SSH, __param_module: ssh}
+          # A site that does not exist: git-pages answers 404, Traefik 503 without it
+          - targets: ["https://status.pages.forge.superkooka.com/"]
+            labels: {service: Forgejo Pages, __param_module: http_service}
+          - targets: ["192.168.0.11:53"]
+            labels: {service: DNS, __param_module: dns}
+          - targets: ["192.168.0.11:1666"]
+            labels: {service: Perforce, __param_module: tcp}
+          - targets: ["192.168.0.11:2022"]
+            labels: {service: SFTP of the game servers, __param_module: ssh}
+          - targets: ["http://og-sentinel/infra-gitops/"]
+            labels: {service: Mirrors, __param_module: http_ok}
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__address__]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.monitoring.svc.cluster.local:9115
+
       # Own job because annotations can not send the token
       forgejo:
         authorization:

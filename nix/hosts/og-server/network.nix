@@ -10,4 +10,8 @@
     networkConfig.IPv6AcceptRA = true;
     linkConfig.RequiredForOnline = "routable";
   };
+
+  # og-sentinel, a name without a dot that only the router knows: systemd-resolved does not ask the
+  # DNS servers for those by default.
+  services.resolved.settings.Resolve.ResolveUnicastSingleLabel = true;
 }

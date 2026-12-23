@@ -1,7 +1,7 @@
 {
   "uid": "homelab-gitops",
-  "title": "GitOps and certificates",
-  "description": "Flux resources state and TLS certificates expiry.",
+  "title": "Deployments",
+  "description": "Is my last push deployed, on the cluster and on both machines?",
   "tags": [
     "homelab"
   ],
@@ -12,7 +12,7 @@
   "graphTooltip": 1,
   "refresh": "1m",
   "time": {
-    "from": "now-24h",
+    "from": "now-7d",
     "to": "now"
   },
   "links": [
@@ -31,492 +31,82 @@
     "list": []
   },
   "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      },
-      {
-        "name": "Git commits",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "purple",
-        "expr": "gotk_resource_info{customresource_kind=\"GitRepository\"} unless gotk_resource_info{customresource_kind=\"GitRepository\"} offset 2m",
-        "step": "1m",
-        "titleFormat": "New commit on {{name}}",
-        "textFormat": "{{revision}}",
-        "tagKeys": "name",
-        "useValueForTime": false,
-        "target": {
-          "expr": "gotk_resource_info{customresource_kind=\"GitRepository\"} unless gotk_resource_info{customresource_kind=\"GitRepository\"} offset 2m",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "Flux not ready",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "red",
-        "expr": "gotk_resource_info{ready=\"False\"}",
-        "step": "1m",
-        "titleFormat": "{{customresource_kind}} {{name}} not ready",
-        "textFormat": "{{exported_namespace}}",
-        "tagKeys": "exported_namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "gotk_resource_info{ready=\"False\"}",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "Certificate renewals",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "green",
-        "expr": "changes(certmanager_certificate_expiration_timestamp_seconds[2m]) > 0",
-        "step": "1m",
-        "titleFormat": "Certificate {{name}} renewed",
-        "textFormat": "{{namespace}}",
-        "tagKeys": "namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "changes(certmanager_certificate_expiration_timestamp_seconds[2m]) > 0",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "type": "row",
-      "title": "Flux",
       "id": 1,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "type": "stat",
-      "title": "Ready",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(gotk_resource_info{ready=~\"True|\"}) or vector(0)",
-          "refId": "A",
-          "legendFormat": "__auto"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 2,
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Not ready",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(gotk_resource_info{ready=~\"False|Unknown\"}) or vector(0)",
-          "refId": "A",
-          "legendFormat": "__auto"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 3,
-      "gridPos": {
-        "x": 6,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Suspended",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(gotk_resource_info{suspended=\"true\"}) or vector(0)",
-          "refId": "A",
-          "legendFormat": "__auto"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 4,
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Flux controllers up",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(up{namespace=\"flux-system\"} == 1)",
-          "refId": "A",
-          "legendFormat": "__auto"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 4
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 5,
-      "gridPos": {
-        "x": 18,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Flux resources not ready",
-      "description": "Markers show new git commits, Flux errors and certificate renewals.",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count by (customresource_kind) (gotk_resource_info{ready=~\"False|Unknown\"})",
-          "refId": "A",
-          "legendFormat": "{{customresource_kind}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 6,
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
       "type": "table",
-      "title": "Flux resources",
-      "description": "",
+      "title": "Commit in use",
+      "description": "A push reaches the cluster in a few minutes and the machines within the hour. If one stays behind, the panels below say why.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "gotk_resource_info",
-          "refId": "A",
-          "legendFormat": "__auto",
+          "expr": "label_replace(max by (place, commit_id) ((label_replace(max by (commit_id) (git_commit_info),\"place\",\"GitHub, branch main\",\"\",\"\") or label_replace(max by (commit_id) (label_replace(gotk_resource_info{customresource_kind=\"Kustomization\"},\"commit_id\",\"$1\",\"revision\",\".*sha1:(.+)\")),\"place\",\"Cluster (Flux)\",\"\",\"\") or label_replace(max by (instance, commit_id) (nixos_running_commit_info),\"place\",\"$1 (NixOS)\",\"instance\",\"(.+)\")) * 0 + 1 and on (commit_id) git_commit_info or (label_replace(max by (commit_id) (git_commit_info),\"place\",\"GitHub, branch main\",\"\",\"\") or label_replace(max by (commit_id) (label_replace(gotk_resource_info{customresource_kind=\"Kustomization\"},\"commit_id\",\"$1\",\"revision\",\".*sha1:(.+)\")),\"place\",\"Cluster (Flux)\",\"\",\"\") or label_replace(max by (instance, commit_id) (nixos_running_commit_info),\"place\",\"$1 (NixOS)\",\"instance\",\"(.+)\")) * 0 and on () git_commit_info),\"commit_id\",\"$1\",\"commit_id\",\"(.{10}).*\")",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
         }
       ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "includeByName": {
-              "customresource_kind": true,
-              "exported_namespace": true,
-              "name": true,
-              "ready": true,
-              "suspended": true,
-              "revision": true
-            },
-            "indexByName": {
-              "customresource_kind": 0,
-              "exported_namespace": 1,
-              "name": 2,
-              "ready": 3,
-              "suspended": 4,
-              "revision": 5
-            },
-            "renameByName": {
-              "customresource_kind": "Kind",
-              "exported_namespace": "Namespace",
-              "name": "Name",
-              "ready": "Status",
-              "suspended": "Suspended",
-              "revision": "Revision"
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Status"
-              }
-            ]
-          }
-        }
-      ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto",
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
             "cellOptions": {
               "type": "auto"
             }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Status"
+              "options": "On the last push"
             },
             "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Yes",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "No",
+                        "color": "orange",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -524,40 +114,8 @@
                 }
               },
               {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "special",
-                    "options": {
-                      "match": "empty",
-                      "result": {
-                        "text": "Ready (no status)",
-                        "color": "green",
-                        "index": 3
-                      }
-                    }
-                  },
-                  {
-                    "type": "value",
-                    "options": {
-                      "True": {
-                        "text": "Ready",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "False": {
-                        "text": "Not ready",
-                        "color": "red",
-                        "index": 1
-                      },
-                      "Unknown": {
-                        "text": "Unknown",
-                        "color": "orange",
-                        "index": 2
-                      }
-                    }
-                  }
-                ]
+                "id": "custom.width",
+                "value": 140
               }
             ]
           }
@@ -566,135 +124,825 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "fields": ""
-        },
         "sortBy": [
           {
-            "displayName": "Status",
+            "displayName": "On the last push",
             "desc": false
+          },
+          {
+            "displayName": "Where",
+            "desc": true
           }
         ]
       },
-      "id": 7,
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 24,
-        "h": 12
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "row",
-      "title": "TLS certificates (cert-manager)",
-      "id": 8,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "type": "table",
-      "title": "Certificates",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (namespace, name) ((certmanager_certificate_expiration_timestamp_seconds - time()) / 86400)",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (namespace, name) (certmanager_certificate_ready_status{condition=\"True\"})",
-          "refId": "B",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        }
-      ],
       "transformations": [
         {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
+          "id": "filterFieldsByName",
           "options": {
-            "includeByName": {
-              "namespace": true,
-              "name": true,
-              "Value #A": true,
-              "Value #B": true
-            },
-            "indexByName": {
-              "namespace": 0,
-              "name": 1,
-              "Value #A": 2,
-              "Value #B": 3
-            },
-            "renameByName": {
-              "namespace": "Namespace",
-              "name": "Certificate",
-              "Value #A": "Days left",
-              "Value #B": "Ready"
+            "include": {
+              "names": [
+                "place",
+                "commit_id",
+                "Value"
+              ]
             }
           }
         },
         {
-          "id": "sortBy",
+          "id": "organize",
           "options": {
-            "sort": [
-              {
-                "field": "Days left"
-              }
-            ]
+            "indexByName": {
+              "place": 0,
+              "commit_id": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "place": "Where",
+              "commit_id": "Commit",
+              "Value": "On the last push"
+            }
           }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 7
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "NixOS (comin)",
+      "description": "Failed: `journalctl -u comin` on the machine, or its logs in the Logs dashboard. A reboot is needed when the kernel or its modules changed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (comin_last_eval_failed)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (comin_last_build_failed)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (comin_last_deployment_failed)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (comin_is_suspended)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (nixos_reboot_required)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto",
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
             "cellOptions": {
               "type": "auto"
             }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Days left"
+              "options": "Evaluation"
             },
             "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "color-text"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Build"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Deployment"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suspended"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Yes",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "No",
+                        "color": "text",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboot needed"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Yes",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "No",
+                        "color": "text",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "instance",
+                "Value #A",
+                "Value #B",
+                "Value #C",
+                "Value #D",
+                "Value #E"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "instance": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            },
+            "renameByName": {
+              "instance": "Machine",
+              "Value #A": "Evaluation",
+              "Value #B": "Build",
+              "Value #C": "Deployment",
+              "Value #D": "Suspended",
+              "Value #E": "Reboot needed"
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 14,
+        "h": 7
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Where comin pulls from",
+      "description": "A remote that fails is not visible otherwise, as long as another one answers.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance, remote_name) (comin_last_fetch_failed)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last fetch"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Failed",
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "instance",
+                "remote_name",
+                "Value"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "instance": 0,
+              "remote_name": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "instance": "Machine",
+              "remote_name": "Remote",
+              "Value": "Last fetch"
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 10,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "state-timeline",
+      "title": "Behind the last push",
+      "description": "How long do the deployments take, and which one was stuck?",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (place) ((label_replace(max by (commit_id) (git_commit_info),\"place\",\"GitHub, branch main\",\"\",\"\") or label_replace(max by (commit_id) (label_replace(gotk_resource_info{customresource_kind=\"Kustomization\"},\"commit_id\",\"$1\",\"revision\",\".*sha1:(.+)\")),\"place\",\"Cluster (Flux)\",\"\",\"\") or label_replace(max by (instance, commit_id) (nixos_running_commit_info),\"place\",\"$1 (NixOS)\",\"instance\",\"(.+)\")) * 0 + 1 and on (commit_id) git_commit_info or (label_replace(max by (commit_id) (git_commit_info),\"place\",\"GitHub, branch main\",\"\",\"\") or label_replace(max by (commit_id) (label_replace(gotk_resource_info{customresource_kind=\"Kustomization\"},\"commit_id\",\"$1\",\"revision\",\".*sha1:(.+)\")),\"place\",\"Cluster (Flux)\",\"\",\"\") or label_replace(max by (instance, commit_id) (nixos_running_commit_info),\"place\",\"$1 (NixOS)\",\"instance\",\"(.+)\")) * 0 and on () git_commit_info)",
+          "editorMode": "code",
+          "range": true,
+          "legendFormat": "{{place}}",
+          "interval": "5m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Up to date",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "Behind",
+                  "color": "orange",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 7,
+        "w": 14,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Flux",
+      "description": "The failed ones first. `flux get all -A` gives the message.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (customresource_kind, exported_namespace, name, ready, suspended, revision) (gotk_resource_info)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ready"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "True": {
+                        "text": "Yes",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "False": {
+                        "text": "No",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Unknown": {
+                        "text": "In progress",
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "": {
+                        "text": "-",
+                        "color": "text",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suspended"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "Yes",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "false": {
+                        "text": "No",
+                        "color": "text",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Ready",
+            "desc": false
+          },
+          {
+            "displayName": "Kind",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "ready",
+                "customresource_kind",
+                "name",
+                "suspended",
+                "revision"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "ready": 0,
+              "customresource_kind": 1,
+              "name": 2,
+              "suspended": 3,
+              "revision": 4
+            },
+            "renameByName": {
+              "ready": "Ready",
+              "customresource_kind": "Kind",
+              "name": "Name",
+              "suspended": "Suspended",
+              "revision": "Revision"
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 14,
+        "h": 14
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Certificates",
+      "description": "cert-manager renews them 30 days before the end: under 14 days, it does not work. `kubectl describe certificate` says why.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expires in"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 130
               },
               {
                 "id": "thresholds",
@@ -707,86 +955,20 @@
                     },
                     {
                       "color": "orange",
-                      "value": 7
+                      "value": 604800
                     },
                     {
                       "color": "green",
-                      "value": 21
+                      "value": 1209600
                     }
                   ]
                 }
               },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Days left"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Ready"
-            },
-            "properties": [
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-background"
+                  "type": "color-text"
                 }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 1
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "0": {
-                        "text": "No",
-                        "index": 0
-                      },
-                      "1": {
-                        "text": "Yes",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
               }
             ]
           }
@@ -795,30 +977,47 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "fields": ""
-        },
         "sortBy": [
           {
-            "displayName": "Days left",
+            "displayName": "Expires in",
             "desc": false
           }
         ]
       },
-      "id": 9,
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "namespace",
+                "name",
+                "Value"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "namespace": 0,
+              "name": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "name": "Certificate",
+              "Value": "Expires in"
+            }
+          }
+        }
+      ],
       "gridPos": {
-        "x": 0,
-        "y": 25,
-        "w": 24,
-        "h": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "x": 14,
+        "y": 15,
+        "w": 10,
+        "h": 14
       }
     }
   ]

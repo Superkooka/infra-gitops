@@ -32,11 +32,33 @@ spec:
         limits:
           memory: 2Gi
 
+    # On the hosts themselves (nix/system/monitoring.nix): og-sentinel is out of the cluster, and only
+    # there does it see systemd, comin and the SMART of the disks
     prometheus-node-exporter:
-      enabled: true
+      enabled: false
+
+    # The rules, in a ConfigMap of the overlay
+    serverFiles:
+      prometheus.yml:
+        rule_files:
+          - /etc/prometheus/rules/*.yaml
 
     kube-state-metrics:
       enabled: true
+      # What the rules and the dashboards read. By default it also lists the Secrets and the
+      # ConfigMaps, thousands of series because of the Helm releases
+      collectors:
+        - cronjobs
+        - daemonsets
+        - deployments
+        - jobs
+        - nodes
+        - persistentvolumeclaims
+        - pods
+        - statefulsets
+      # The volumes left out of the backups on purpose
+      metricLabelsAllowlist:
+        - persistentvolumeclaims=[recurring-job-group.longhorn.io/no-backup]
       rbac:
         extraRules:
           - apiGroups:
@@ -172,8 +194,14 @@ spec:
       # Many series, not used by the dashboards
       kubernetes-api-servers:
         enabled: false
+      # How full the volumes are: Longhorn only knows the blocks they once wrote, snapshots included.
+      # k3s answers with 10 MB of other metrics, so not every minute; beyond 5, there would be gaps
       kubernetes-nodes:
-        enabled: false
+        scrape_interval: 4m
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: kubelet_volume_stats_(available|capacity|used)_bytes|kubelet_volume_stats_inodes(_used)?
       kubernetes-nodes-cadvisor:
         metric_relabel_configs:
           - source_labels: [__name__]
@@ -204,6 +232,10 @@ spec:
           - source_labels: [__meta_kubernetes_ingress_host]
             action: drop
             regex: '\*.*'
+          # The ingresses of cert-manager, there for a minute at each renewal
+          - source_labels: [__meta_kubernetes_ingress_name]
+            action: drop
+            regex: cm-acme-http-solver-.+
           - source_labels:
               - __meta_kubernetes_ingress_scheme
               - __address__
@@ -219,6 +251,25 @@ spec:
             target_label: namespace
           - source_labels: [__meta_kubernetes_ingress_name]
             target_label: ingress
+
+      # Whether log lines get lost, of the thousands of series of Loki and Alloy
+      logs:
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [monitoring]
+        relabel_configs:
+          - source_labels:
+              - __meta_kubernetes_pod_container_name
+              - __meta_kubernetes_pod_container_port_number
+            action: keep
+            regex: loki;3100|alloy;12345
+          - source_labels: [__meta_kubernetes_pod_container_name]
+            target_label: app
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: loki_write_(sent|dropped)_entries_total|loki_process_dropped_lines_total|loki_discarded_samples_total
 
       # Own job because the longhorn chart can not annotate its Service.
       # Needs the NetworkPolicy in infrastructure/longhorn-config.

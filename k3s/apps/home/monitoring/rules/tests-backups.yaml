@@ -1,0 +1,28 @@
+# Apart from tests.yaml: over ten days, evaluated each hour rather than each minute.
+rule_files:
+  - problems.yaml
+evaluation_interval: 1h
+
+tests:
+  - name: backups
+    interval: 1h
+    input_series:
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="forge", pvc="forgejo"}', values: 0x100 360000x140}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="forge", pvc="too-old"}', values: 3600x240}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="forge", pvc="never"}', values: 0x240}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="forge", pvc="new"}', values: _x200 0x40}
+      # Stopped, backed up before, and stopped without a backup
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="social", pvc="stopped"}', values: 3600x240}
+      - {series: 'longhorn_volume_state{pvc_namespace="social", pvc="stopped", state="detached"}', values: 1x240}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="social", pvc="stopped-never"}', values: 0x240}
+      - {series: 'longhorn_volume_state{pvc_namespace="social", pvc="stopped-never", state="detached"}', values: 1x240}
+      - {series: 'longhorn_volume_state{pvc_namespace="forge", pvc="too-old", state="detached"}', values: 0x239 1}
+      - {series: 'longhorn_volume_last_backup_at{pvc_namespace="monitoring", pvc="loki"}', values: 0x240}
+      - {series: 'kube_persistentvolumeclaim_labels{namespace="monitoring", persistentvolumeclaim="loki", label_recurring_job_group_longhorn_io_no_backup="enabled"}', values: 1x240}
+    promql_expr_test:
+      - expr: problem{problem=~"Backup.+"}
+        eval_time: 240h
+        exp_samples:
+          - {value: 1, labels: 'problem{severity="warning", problem="Backup missing or too old", target="forge/too-old"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Backup missing or too old", target="forge/never"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="Backup missing or too old", target="social/stopped-never"}'}

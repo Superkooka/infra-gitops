@@ -1,0 +1,124 @@
+// What every log line goes through before it leaves its machine. Shared by the pods (pods.alloy) and by
+// the journal of the hosts (nix/system/monitoring.nix), so that they cannot differ.
+
+// Keeps the warnings, the errors and the lines without a level. The rest is most of the volume
+// (reconciliations, probes, requests) and most of the personal data.
+declare "drop_info" {
+	argument "forward_to" { }
+
+	loki.process "drop_info" {
+		forward_to = argument.forward_to.value
+
+		// From the least to the most reliable format: the last one that matches wins, over the `level`
+		// the line may already have.
+		//   LOG:  checkpoint starting         [2026-12-23 00:00:00]  INFO list_cache:
+		stage.regex {
+			expression = `(?:^|[\s\]])(?P<level>DEBUG|DBG|INFO|INF|LOG|NOTICE|WARN|WARNING|WRN|ERROR|ERR|FATAL|PANIC)(?:[\s:]|$)`
+		}
+
+		//   [I] router: completed             [INF] Webhook             [Note] InnoDB:
+		stage.regex {
+			expression = `\[(?P<level>I|W|E|F|C|D|T|INF|WRN|ERR|FTL|DBG|VRB|Note|Warn|Warning|ERROR)\]`
+		}
+
+		//   E1223 03:14:50.123456
+		stage.regex {
+			expression = `^(?P<level>[IWEF])[0-9]{4} `
+		}
+
+		//   level=info                        "level":"INFO"
+		stage.regex {
+			expression = `(?i)(?:^|[\s{,])"?(?:level|lvl|severity)"?[=:]\s*"?(?P<level>[a-z]+)`
+		}
+
+		stage.template {
+			source   = "level"
+			template = `{{ $l := lower (default "" .Value) }}{{ if regexMatch "^(e|f$|ftl|fatal|c$|crit|panic|alert)" $l }}error{{ else if hasPrefix "w" $l }}warn{{ else if regexMatch "^[a-z]" $l }}info{{ else }}unknown{{ end }}`
+		}
+
+		stage.labels {
+			values = {level = ""}
+		}
+
+		stage.match {
+			selector            = `{level="info"}`
+			action              = "drop"
+			drop_counter_reason = "info"
+		}
+	}
+
+	export "receiver" {
+		value = loki.process.drop_info.receiver
+	}
+}
+
+// Limits what one service sends, and takes the personal data out. Kept on purpose: the addresses of the local network and of the pods, to
+// debug with, and the first three bytes of the public ones, to tell one attacker from a thousand.
+declare "clean" {
+	argument "forward_to" { }
+
+	loki.process "clean" {
+		forward_to = argument.forward_to.value
+
+		// A service that loops on an error must not fill the volume of Loki: at 90 %, it refuses the
+		// logs of all.
+		stage.limit {
+			rate          = 2
+			burst         = 500
+			by_label_name = "app"
+			drop          = true
+		}
+
+		// Before the addresses: what follows a name can be one.
+		//   sshd: Invalid user bob from ...            Forgejo: Failed authentication attempt for bob from ...
+		//   Jellyfin: Authentication request for "bob" ...
+		stage.replace {
+			expression = `(?i)(?:disabling user|failed password for(?: invalid user)?|invalid user|authentication attempt for|authentication request for|for user)\s+(?:"([^"]*)"|([^\s"]+))`
+			replace    = "<user>"
+		}
+
+		//   username=bob, "user":"bob", uname=bob. Not user_id=1, a number.
+		stage.replace {
+			expression = `(?i)\b(?:user|username|user_name|uname|login)\\?"?[=:]\s*(?:\\?"([^"\\]*)|([^\s"\\,;&)}\]]+))`
+			replace    = "<user>"
+		}
+
+		stage.replace {
+			expression = `(?i)(?:token|secret|password|passwd|api[_-]?key|access[_-]?key|authorization)\\?"?\s*[=:]\s*(?:\\?"([^"\\]*)|((?:bearer |basic |token )?[^\s"\\,;&)}\]]+))`
+			replace    = "<secret>"
+		}
+
+		//   postgres://bob:password@host
+		stage.replace {
+			expression = `://([^/\s:@"]+:[^/\s@"]+)@`
+			replace    = "<user>"
+		}
+
+		// Not the units of systemd (getty@tty1.service) nor the algorithms of SSH.
+		stage.replace {
+			expression = `([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b`
+			replace    = `{{ if regexMatch "\\.(service|socket|timer|mount|target|slice|scope|path)$|@openssh\\.com$" .Value }}{{ .Value }}{{ else }}<email>{{ end }}`
+		}
+
+		// What a search or a form sends.
+		stage.replace {
+			expression = `(\?[A-Za-z0-9_.\[\]%-]+=[^\s"]*)`
+			replace    = "?<query>"
+		}
+
+		stage.replace {
+			expression = `\b((?:[0-9]{1,3}\.){3}[0-9]{1,3})\b`
+			replace    = `{{ if regexMatch "^(0|10|127|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\." .Value }}{{ .Value }}{{ else }}{{ regexReplaceAll "[0-9]+$" .Value "x" }}{{ end }}`
+		}
+
+		// Whole IPv6 addresses, which the services do not have, and MAC addresses.
+		stage.replace {
+			expression = `\b((?:[0-9A-Fa-f]{1,4}:){1,7}(?::[0-9A-Fa-f]{1,4}){1,6}|(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4})\b|\b((?:[0-9A-Fa-f]{1,4}:){2,7}:)`
+			replace    = "<address>"
+		}
+	}
+
+	export "receiver" {
+		value = loki.process.clean.receiver
+	}
+}

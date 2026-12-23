@@ -9,8 +9,8 @@
 In this directory:
 
 - `system/`: what every server shares: SSH on 2222, firewall and fail2ban, Nix, GitOps by comin
-  (`gitops.nix`), the persistence of
-  the state across the reset of `/`.
+  (`gitops.nix`), its metrics and logs for the monitoring of the cluster (`monitoring.nix`), the
+  persistence of the state across the reset of `/`.
 - `hardware/`: the machines under the hosts, only what their components need: drivers,
   firmware, kernel, bootloader of the board. `pittsburgh-custom-hardware.nix`, the tower of
   og-server (B550, Ryzen, GTX 1060), and `pi4-hardware.nix`, the Raspberry Pi 4 of og-sentinel. To
@@ -25,10 +25,12 @@ In this directory:
 - `install-og-server.md`, `install-og-sentinel.md`: the install of each host, by hand, once.
 
 `nix flake check` installs the disk layout of og-server in a virtual machine and boots it
-(`hosts/og-server/disko-test.nix`), and mirrors a repository then clones it through cgit
-(`modules/nixos/git-mirrors-test.nix`). The CI (`.forgejo/workflows/nix.yaml`) runs it at each push,
-with the format, statix and the build of og-server; the checks that boot a virtual machine are
-skipped while its runner has no KVM.
+(`hosts/og-server/disko-test.nix`), mirrors a repository then clones it through cgit
+(`modules/nixos/git-mirrors-test.nix`), and follows a metric and a log line from a host to the
+cluster (`system/monitoring-test.nix`). It also tests the rules of Prometheus and the configuration
+of Alloy kept in `k3s/`. The CI (`.forgejo/workflows/nix.yaml`) runs it at each push, with the
+format, statix and the build of og-server; the checks that boot a virtual machine are skipped while
+its runner has no KVM.
 
 The commands below need Nix with `nix-command` and `flakes` enabled, on any Linux.
 

@@ -56,6 +56,16 @@
       checks.x86_64-linux = {
         og-server-disks = import ./hosts/og-server/disko-test.nix { inherit inputs pkgs; };
         git-mirrors = pkgs.testers.runNixOSTest ./modules/nixos/git-mirrors-test.nix;
+        monitoring = pkgs.testers.runNixOSTest (import ./system/monitoring-test.nix { inherit inputs; });
+
+        # Of the cluster, but here: an error in them keeps Prometheus or Alloy from starting, and
+        # nothing else checks them before Flux.
+        monitoring-files = pkgs.runCommand "monitoring-files" { } ''
+          ${pkgs.lib.getExe' pkgs.prometheus.cli "promtool"} test rules \
+            ${../k3s/apps/home/monitoring/rules}/tests*.yaml
+          ${pkgs.lib.getExe pkgs.grafana-alloy} validate ${../k3s/apps/base/monitoring/alloy}
+          touch $out
+        '';
       };
 
       formatter.x86_64-linux = pkgs.nixfmt-tree;

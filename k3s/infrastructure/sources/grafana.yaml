@@ -13,3 +13,19 @@ spec:
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: loki-helm-repository
+  namespace: flux-system
+spec:
+  interval: 1h
+  # https://github.com/grafana-community/helm-charts/pkgs/container/helm-charts%2Floki
+  url: oci://ghcr.io/grafana-community/helm-charts/loki
+  ref:
+    tag: 22.2.0
+    digest: sha256:75a582672bb77426252739e119e0f7c88ee624fede3dbf4770b42b86ddc1742b
+  # https://github.com/fluxcd/source-controller/issues/1932
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip

@@ -1,7 +1,7 @@
 {
   "uid": "homelab-storage",
-  "title": "Storage and backups",
-  "description": "RAID, disks, Longhorn volumes and backups, databases.",
+  "title": "Backups and mirrors",
+  "description": "Could I restore everything today?",
   "tags": [
     "homelab"
   ],
@@ -12,7 +12,7 @@
   "graphTooltip": 1,
   "refresh": "1m",
   "time": {
-    "from": "now-24h",
+    "from": "now-7d",
     "to": "now"
   },
   "links": [
@@ -31,132 +31,29 @@
     "list": []
   },
   "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      },
-      {
-        "name": "RAID sync",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "orange",
-        "expr": "node_md_state{state=~\"recovering|resync|check\"} == 1",
-        "step": "1m",
-        "titleFormat": "RAID {{device}}: {{state}}",
-        "textFormat": "",
-        "tagKeys": "device",
-        "useValueForTime": false,
-        "target": {
-          "expr": "node_md_state{state=~\"recovering|resync|check\"} == 1",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "Server reboot",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "yellow",
-        "expr": "changes(node_boot_time_seconds[2m]) > 0",
-        "step": "1m",
-        "titleFormat": "Server rebooted",
-        "textFormat": "",
-        "tagKeys": "",
-        "useValueForTime": false,
-        "target": {
-          "expr": "changes(node_boot_time_seconds[2m]) > 0",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "App updates",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "blue",
-        "expr": "label_replace(changes(kube_deployment_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(changes(kube_statefulset_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(changes(kube_daemonset_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"daemonset\", \"(.+)\")",
-        "step": "1m",
-        "titleFormat": "{{workload}} updated",
-        "textFormat": "{{namespace}}",
-        "tagKeys": "namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "label_replace(changes(kube_deployment_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"deployment\", \"(.+)\") or label_replace(changes(kube_statefulset_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"statefulset\", \"(.+)\") or label_replace(changes(kube_daemonset_metadata_generation{namespace=~\"database|longhorn\"}[2m]) > 0, \"workload\", \"$1\", \"daemonset\", \"(.+)\")",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      },
-      {
-        "name": "Restarts",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "orange",
-        "expr": "increase(kube_pod_container_status_restarts_total{namespace=~\"database|longhorn\"}[2m]) > 0",
-        "step": "1m",
-        "titleFormat": "{{container}} restarted",
-        "textFormat": "{{namespace}}/{{pod}}",
-        "tagKeys": "namespace",
-        "useValueForTime": false,
-        "target": {
-          "expr": "increase(kube_pod_container_status_restarts_total{namespace=~\"database|longhorn\"}[2m]) > 0",
-          "interval": "1m",
-          "refId": "Anno"
-        }
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "type": "row",
-      "title": "Disks",
       "id": 1,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
       "type": "stat",
-      "title": "RAID state",
-      "description": "",
+      "title": "Backups that failed",
+      "description": "To delete in Longhorn once understood: they do not replace a good one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_md_state{state=\"active\"}",
-          "refId": "A",
-          "legendFormat": "{{device}}"
+          "expr": "count(longhorn_backup_state == 4) or vector(0)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -166,106 +63,97 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "red",
                 "value": 1
               }
             ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Backup disk",
+      "description": "Longhorn cannot reach /mnt/md0 by NFS: no backup is made any more.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(longhorn_backup_target_status{condition=\"unavailable\"})",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
           },
           "mappings": [
             {
               "type": "value",
               "options": {
                 "0": {
-                  "text": "NOT ACTIVE",
-                  "color": "red",
+                  "text": "Within reach",
+                  "color": "green",
                   "index": 0
                 },
                 "1": {
-                  "text": "ACTIVE",
-                  "color": "green",
+                  "text": "Out of reach",
+                  "color": "red",
                   "index": 1
                 }
               }
             }
-          ],
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 2,
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "RAID disks",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (device) (node_md_disks{state=\"active\"})",
-          "refId": "A",
-          "legendFormat": "{{device}} active"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (device) (node_md_disks{state=\"failed\"})",
-          "refId": "B",
-          "legendFormat": "{{device}} failed"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          }
+          ]
         },
         "overrides": []
       },
@@ -279,37 +167,38 @@
         },
         "colorMode": "value",
         "graphMode": "none",
-        "textMode": "value_and_name",
         "justifyMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
+        "wideLayout": true
       },
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      }
+    },
+    {
       "id": 3,
-      "gridPos": {
-        "x": 6,
-        "y": 1,
-        "w": 6,
-        "h": 5
-      },
+      "type": "stat",
+      "title": "Disks missing in its RAID",
+      "description": "The backups are on /mnt/md0: with one disk left, they go with it.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "RAID sync",
-      "description": "Shows a value only when the RAID is rebuilding or checking.",
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_md_state{state=~\"recovering|resync|check\"} == 1",
-          "refId": "A",
-          "legendFormat": "{{device}} {{state}}"
+          "expr": "max(node_md_degraded{instance=\"og-server\"})",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -321,10 +210,13 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
               }
             ]
           },
-          "mappings": [],
           "color": {
             "mode": "thresholds"
           }
@@ -341,64 +233,64 @@
         },
         "colorMode": "value",
         "graphMode": "none",
-        "textMode": "value_and_name",
         "justifyMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
+        "wideLayout": true
       },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      }
+    },
+    {
       "id": 4,
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 4,
-        "h": 5
-      },
+      "type": "stat",
+      "title": "Free on the backup disk",
+      "description": "Under 10 %, keep fewer backups or media.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      }
-    },
-    {
-      "type": "gauge",
-      "title": "Media disk (/mnt/md0)",
-      "description": "",
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/mnt/md0\"} / node_filesystem_size_bytes{mountpoint=\"/mnt/md0\"})",
-          "refId": "A",
-          "legendFormat": "__auto"
+          "expr": "node_filesystem_avail_bytes{instance=\"og-server\", mountpoint=\"/mnt/md0\"} / node_filesystem_size_bytes",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
+          "unit": "percentunit",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": null
               },
               {
                 "color": "orange",
-                "value": 75
+                "value": 0.1
               },
               {
-                "color": "red",
-                "value": 90
+                "color": "green",
+                "value": 0.2
               }
             ]
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -410,41 +302,45 @@
           "fields": "",
           "values": false
         },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true
       },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      }
+    },
+    {
       "id": 5,
-      "gridPos": {
-        "x": 16,
-        "y": 1,
-        "w": 4,
-        "h": 5
-      },
+      "type": "stat",
+      "title": "Oldest mirror",
+      "description": "They are fetched every hour.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      }
-    },
-    {
-      "type": "gauge",
-      "title": "System disk (/)",
-      "description": "",
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"})",
-          "refId": "A",
-          "legendFormat": "__auto"
+          "expr": "max(time() - max by (mirror) (git_mirror_last_success_timestamp_seconds))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100,
+          "unit": "s",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -454,17 +350,14 @@
               },
               {
                 "color": "orange",
-                "value": 75
-              },
-              {
-                "color": "red",
-                "value": 90
+                "value": 21600
               }
             ]
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -476,283 +369,97 @@
           "fields": "",
           "values": false
         },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true
       },
-      "id": 6,
       "gridPos": {
         "x": 20,
-        "y": 1,
+        "y": 0,
         "w": 4,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "h": 4
       }
     },
     {
-      "type": "timeseries",
-      "title": "Used space",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "node_filesystem_size_bytes{mountpoint=~\"/|/mnt/md0\"} - node_filesystem_avail_bytes{mountpoint=~\"/|/mnt/md0\"}",
-          "refId": "A",
-          "legendFormat": "{{mountpoint}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 7,
-      "gridPos": {
-        "x": 0,
-        "y": 6,
-        "w": 24,
-        "h": 7
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "row",
-      "title": "Longhorn volumes",
-      "id": 8,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
+      "id": 6,
       "type": "table",
       "title": "Volumes",
-      "description": "Health is only known when the volume is in use. Used is the written blocks, so it can be more than what the pod sees. Backups run weekly.",
+      "description": "Never or too old: check that the volume is attached, Longhorn skips the detached ones. Left out: the label recurring-job-group.longhorn.io/no-backup, for what can be rebuilt.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (pvc_namespace, pvc) ((longhorn_volume_state{state=\"attached\"} == 1) * 1 or (longhorn_volume_state{state=\"detached\"} == 1) * 2 or (longhorn_volume_state == 1) * 3)",
           "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (pvc_namespace, pvc) ((longhorn_volume_robustness{state=\"healthy\"} == 1) * 1 or (longhorn_volume_robustness{state=\"degraded\"} == 1) * 2 or (longhorn_volume_robustness{state=\"faulted\"} == 1) * 3 or (longhorn_volume_robustness == 1) * 0)",
-          "refId": "B",
-          "legendFormat": "__auto",
+          "expr": "time() - max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at > 0)",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
         },
         {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at >= bool 0) * 0 + on (pvc_namespace, pvc) (max by (pvc_namespace, pvc) (time() - longhorn_volume_last_backup_at < bool 691200)) unless on (pvc_namespace, pvc) label_replace(label_replace(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_no_backup=\"enabled\"}),\"pvc\",\"$1\",\"persistentvolumeclaim\",\"(.+)\"),\"pvc_namespace\",\"$1\",\"namespace\",\"(.+)\") or on (pvc_namespace, pvc) 2 * label_replace(label_replace(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_no_backup=\"enabled\"}),\"pvc\",\"$1\",\"persistentvolumeclaim\",\"(.+)\"),\"pvc_namespace\",\"$1\",\"namespace\",\"(.+)\")",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "expr": "max by (pvc_namespace, pvc) (longhorn_volume_actual_size_bytes)",
-          "refId": "C",
-          "legendFormat": "__auto",
+          "editorMode": "code",
           "instant": true,
           "range": false,
           "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (pvc_namespace, pvc) (longhorn_volume_capacity_bytes)",
-          "refId": "D",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * max by (pvc_namespace, pvc) (longhorn_volume_actual_size_bytes) / max by (pvc_namespace, pvc) (longhorn_volume_capacity_bytes)",
-          "refId": "E",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "time() - (max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at) > 0)",
-          "refId": "F",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "format": "table"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "includeByName": {
-              "pvc_namespace": true,
-              "pvc": true,
-              "Value #A": true,
-              "Value #B": true,
-              "Value #C": true,
-              "Value #D": true,
-              "Value #E": true,
-              "Value #F": true
-            },
-            "indexByName": {
-              "pvc_namespace": 0,
-              "pvc": 1,
-              "Value #A": 2,
-              "Value #B": 3,
-              "Value #C": 4,
-              "Value #D": 5,
-              "Value #E": 6,
-              "Value #F": 7
-            },
-            "renameByName": {
-              "pvc_namespace": "Namespace",
-              "pvc": "Volume",
-              "Value #A": "State",
-              "Value #B": "Health",
-              "Value #C": "Used",
-              "Value #D": "Size",
-              "Value #E": "Used %",
-              "Value #F": "Last backup"
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Used %",
-                "desc": true
-              }
-            ]
-          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "align": "auto",
+            "align": "left",
+            "minWidth": 70,
+            "filterable": false,
             "cellOptions": {
               "type": "auto"
             }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "State"
+              "options": "Backup"
             },
             "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "In use",
-                        "color": "green",
-                        "index": 0
-                      },
-                      "2": {
-                        "text": "Not used (detached)",
-                        "color": "orange",
-                        "index": 1
-                      },
-                      "3": {
-                        "text": "Changing",
-                        "color": "blue",
-                        "index": 2
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Health"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
               {
                 "id": "mappings",
                 "value": [
@@ -760,40 +467,53 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "-",
-                        "color": "text",
+                        "text": "Too old or never",
+                        "color": "red",
                         "index": 0
                       },
                       "1": {
-                        "text": "Healthy",
+                        "text": "Up to date",
                         "color": "green",
                         "index": 1
                       },
                       "2": {
-                        "text": "Degraded",
-                        "color": "orange",
+                        "text": "Left out",
+                        "color": "text",
                         "index": 2
-                      },
-                      "3": {
-                        "text": "Faulted",
-                        "color": "red",
-                        "index": 3
                       }
                     }
                   }
                 ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 140
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Used"
+              "options": "Last one"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "bytes"
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 120
               }
             ]
           },
@@ -806,110 +526,14 @@
               {
                 "id": "unit",
                 "value": "bytes"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Used %"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge"
-                }
               },
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "decimals",
+                "value": 1
               },
               {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 75
-                    },
-                    {
-                      "color": "red",
-                      "value": 90
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Used %"
-            },
-            "properties": [
-              {
-                "id": "max",
-                "value": 100
-              },
-              {
-                "id": "min",
-                "value": 0
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Last backup"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "unit",
-                "value": "dtdurations"
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": 691200
-                    },
-                    {
-                      "color": "red",
-                      "value": 1296000
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "thresholds"
-                }
+                "id": "custom.width",
+                "value": 110
               }
             ]
           }
@@ -918,158 +542,108 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "fields": ""
-        },
         "sortBy": [
           {
-            "displayName": "Used %",
+            "displayName": "Backup",
+            "desc": false
+          },
+          {
+            "displayName": "Last one",
             "desc": true
           }
         ]
       },
-      "id": 9,
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 16,
-        "h": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Backups",
-      "description": "Longhorn backups stored on the NFS target (weekly job, 4 kept per volume).",
-      "targets": [
+      "transformations": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(longhorn_backup_state == 3) or vector(0)",
-          "refId": "A",
-          "legendFormat": "Completed"
+          "id": "merge",
+          "options": {}
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(longhorn_backup_state == 4) or vector(0)",
-          "refId": "B",
-          "legendFormat": "Error"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(longhorn_backup_state == 1 or longhorn_backup_state == 2) or vector(0)",
-          "refId": "C",
-          "legendFormat": "Running"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Value #B",
+                "pvc_namespace",
+                "pvc",
+                "Value #A",
+                "Value #C"
+              ]
+            }
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false
-      },
-      "id": 10,
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Value #B": 0,
+              "pvc_namespace": 1,
+              "pvc": 2,
+              "Value #A": 3,
+              "Value #C": 4
+            },
+            "renameByName": {
+              "Value #B": "Backup",
+              "pvc_namespace": "Namespace",
+              "pvc": "Volume",
+              "Value #A": "Last one",
+              "Value #C": "Size"
+            }
+          }
+        }
+      ],
       "gridPos": {
-        "x": 16,
-        "y": 14,
-        "w": 8,
-        "h": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 18
       }
     },
     {
-      "type": "row",
-      "title": "PostgreSQL",
-      "id": 11,
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
+      "id": 7,
       "type": "bargauge",
-      "title": "Database size",
-      "description": "",
+      "title": "Age of the mirrors",
+      "description": "What a rebuild of the machines would start from if Forgejo and GitHub were gone. `systemctl status 'git-mirror-*'` on og-sentinel.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pg_database_size_bytes{datname!~\"template.*\"}",
-          "refId": "A",
-          "legendFormat": "{{datname}}",
+          "expr": "sort_desc(time() - max by (mirror) (git_mirror_last_success_timestamp_seconds))",
+          "editorMode": "code",
           "instant": true,
-          "range": false
+          "range": false,
+          "legendFormat": "{{mirror}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "s",
           "min": 0,
-          "color": {
-            "mode": "thresholds"
-          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "blue",
+                "color": "#257de0",
                 "value": null
+              },
+              {
+                "color": "orange",
+                "value": 21600
               }
             ]
-          }
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 21600,
+          "decimals": 0
         },
         "overrides": []
       },
@@ -1084,78 +658,22 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "showUnfilled": true,
-        "valueMode": "color",
+        "valueMode": "text",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 14
+        },
         "namePlacement": "left",
-        "sizing": "auto"
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 32,
+        "minVizWidth": 8
       },
-      "id": 12,
       "gridPos": {
-        "x": 0,
-        "y": 25,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Connections per database",
-      "description": "",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (datname) (pg_stat_database_numbackends{datname!~\"template.*|\"})",
-          "refId": "A",
-          "legendFormat": "{{datname}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 13,
-      "gridPos": {
-        "x": 12,
-        "y": 25,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "x": 14,
+        "y": 4,
+        "w": 10,
+        "h": 18
       }
     }
   ]

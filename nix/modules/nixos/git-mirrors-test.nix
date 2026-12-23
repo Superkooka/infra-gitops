@@ -49,6 +49,15 @@
     machine.succeed(f"test -s {mirror}/info/web/last-modified")
     machine.succeed(f"test $(stat -c %a {mirror}) = 750")
     machine.fail(f"sudo -u nobody ls {mirror}")
+    metric = "/run/metrics/git-mirrors/example.prom"
+    fetched = machine.succeed(f"sudo -u nobody cat {metric}").split()[-1]
+    assert abs(int(machine.succeed("date +%s")) - int(fetched)) < 60, fetched
+
+    # A source that no longer answers leaves the date of the last success, even after a reboot.
+    machine.succeed("rm -r /run/metrics && mv /srv/upstream.git /srv/gone.git")
+    machine.fail("systemctl start git-mirror-example.service")
+    assert machine.succeed(f"cat {metric}").split()[-1] == fetched
+    machine.succeed("mv /srv/gone.git /srv/upstream.git")
 
     partial = "/var/lib/git-mirrors/partial.git"
     machine.succeed("systemctl start git-mirror-partial.service")

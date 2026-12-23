@@ -6,7 +6,8 @@
 - [x] Serveur RustFS
 
 - [x] Monitoring Stack (Grafana, Prometheus)
-- [ ] Logs (Loki) and alerts (Alertmanager)
+- [x] Logs (Loki)
+- [ ] Alerts (Alertmanager), from the `problem` series of Prometheus
 
 - [ ] Gotify
 - [ ] Keycloak

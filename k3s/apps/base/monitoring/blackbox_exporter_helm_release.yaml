@@ -25,6 +25,31 @@ spec:
             follow_redirects: true
             valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
             valid_status_codes: [200, 204, 401, 403, 404]
+        # When only a real answer of the service will do
+        http_ok:
+          prober: http
+          timeout: 10s
+          http:
+            preferred_ip_protocol: ip4
+        tcp:
+          prober: tcp
+          timeout: 5s
+          tcp:
+            preferred_ip_protocol: ip4
+        ssh:
+          prober: tcp
+          timeout: 5s
+          tcp:
+            preferred_ip_protocol: ip4
+            query_response:
+              - expect: ^SSH-2.0-
+        dns:
+          prober: dns
+          timeout: 5s
+          dns:
+            preferred_ip_protocol: ip4
+            query_name: forge.superkooka.com
+            query_type: A
     resources:
       requests:
         cpu: 10m

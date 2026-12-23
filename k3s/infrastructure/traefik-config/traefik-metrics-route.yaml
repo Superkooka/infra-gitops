@@ -1,0 +1,21 @@
+# Grafana, Jellyfin and Miniflux answer their metrics to anyone on the same port as their pages: for
+# Miniflux, every visitor comes from Traefik, a pod it trusts. Prometheus reaches the pods directly, so
+# nobody needs this path from outside. noop@internal answers 418.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: no-public-metrics
+  namespace: kube-system
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # Jellyfin ignores the case, and answers under these prefixes too
+    - match: PathRegexp(`(?i)^/((emby|mediabrowser)/)?metrics/?$`)
+      kind: Rule
+      # Before the routes of the services
+      priority: 10000
+      services:
+        - name: noop@internal
+          kind: TraefikService
+  tls: {}

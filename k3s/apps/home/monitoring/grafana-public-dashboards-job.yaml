@@ -1,0 +1,65 @@
+# Opens the dashboards of dashboards/public to everyone, which Grafana only does through its API.
+# https://grafana.superkooka.com/public-dashboards/<token>: a token is an address, not a secret.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: grafana-public-dashboards
+  namespace: monitoring
+  annotations:
+    # A job is immutable: Flux replaces it, which runs it again.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  backoffLimit: 10
+  # Rather than waiting forever for a dashboard that does not come
+  activeDeadlineSeconds: 3600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: grafana-public-dashboards
+          image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          imagePullPolicy: IfNotPresent
+          command:
+            - "/bin/sh"
+            - "-euc"
+            - |
+              grafana() {
+                curl --silent --show-error --fail --max-time 30 --user "$GRAFANA_USER:$GRAFANA_PASSWORD" \
+                  --header "Content-Type: application/json" "$@"
+              }
+
+              publish() {
+                dashboard=$1 token=$2
+                api=$GRAFANA_URL/api/dashboards/uid/$dashboard
+                # The visitors cannot choose the period: they would choose the cost of the queries.
+                settings='{"uid":"'$dashboard'","accessToken":"'$token'","share":"public","isEnabled":true,"timeSelectionEnabled":false,"annotationsEnabled":false}'
+                until grafana --output /dev/null "$api"; do echo "waiting for $dashboard..."; sleep 5; done
+                grafana --request PATCH --data "$settings" "$api/public-dashboards/$dashboard" \
+                  || grafana --data "$settings" "$api/public-dashboards/"
+                curl --silent --show-error --fail --output /dev/null "$GRAFANA_URL/api/public/dashboards/$token"
+                echo "$dashboard: public."
+              }
+
+              publish public-forgejo 206c94e73e2a2fc264f50df94ae34021
+              publish public-bookatlas b6d5e2dcc8f8a63e1ff9a52d2a6ade1a
+          env:
+            - name: GRAFANA_URL
+              value: http://grafana-helm-release.monitoring.svc.cluster.local
+            - name: GRAFANA_USER
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-admin-secret
+                  key: username
+            - name: GRAFANA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-admin-secret
+                  key: password
+          resources:
+            limits:
+              memory: 64Mi

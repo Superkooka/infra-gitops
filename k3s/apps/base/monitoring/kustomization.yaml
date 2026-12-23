@@ -6,3 +6,13 @@ resources:
   - grafana_ingress.yaml
   - prometheus_helm_release.yaml
   - blackbox_exporter_helm_release.yaml
+  - loki/helm-release.yaml
+  - loki/network-policy.yaml
+  - loki/ingressroute.yaml
+  - alloy/daemonset.yaml
+configMapGenerator:
+  - name: alloy-config
+    namespace: monitoring
+    files:
+      - alloy/clean.alloy
+      - alloy/pods.alloy

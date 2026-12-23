@@ -6,3 +6,4 @@ resources:
   - traefik-certificate.yaml
   - traefik-middleware.yaml
   - traefik-ingressroute.yaml
+  - traefik-metrics-route.yaml

@@ -1,0 +1,89 @@
+// drop_info and clean come from k3s/apps/base/monitoring/alloy/clean.alloy.
+
+loki.source.journal "host" {
+	// Also how long Loki can be down: past the limit of clean.alloy, a service that says a lot loses
+	// the rest.
+	max_age       = "12h"
+	relabel_rules = loki.relabel.journal.rules
+	forward_to    = [loki.process.journal.receiver, loki.process.logins.receiver]
+}
+
+// The labels of the pods, without a namespace.
+loki.relabel "journal" {
+	forward_to = []
+
+	rule {
+		target_label = "host"
+		replacement  = constants.hostname
+	}
+
+	rule {
+		source_labels = ["__journal__transport"]
+		target_label  = "app"
+	}
+
+	// user@1000.service: user                     session-12.scope: session
+	rule {
+		source_labels = ["__journal__systemd_unit"]
+		regex         = `(.+?)(?:@.*|-[0-9]+|-[0-9a-f]{12,})?\.[a-z]+`
+		target_label  = "app"
+	}
+
+	// The messages of systemd about the other units.
+	rule {
+		source_labels = ["app"]
+		regex         = "init"
+		target_label  = "app"
+		replacement   = "systemd"
+	}
+
+	rule {
+		source_labels = ["__journal_priority_keyword"]
+		target_label  = "level"
+	}
+}
+
+loki.process "journal" {
+	forward_to = [drop_info.journal.receiver]
+
+	// Races of k3s and networkd with the pods that stop, dozens of times an hour.
+	stage.drop {
+		expression          = `^veth|failed to read memory cgroup|ContainerInfoV2|VerifyVolumesAreAttached|the object has been modified|^overlayfs: `
+		drop_counter_reason = "repeated"
+	}
+}
+
+drop_info "journal" {
+	forward_to = [clean.journal.receiver]
+}
+
+// Who came in, the one thing worth keeping among the messages for information.
+loki.process "logins" {
+	forward_to = [clean.journal.receiver]
+
+	stage.match {
+		selector            = `{app!="sshd"}`
+		action              = "drop"
+		drop_counter_reason = "not_a_login"
+	}
+
+	stage.match {
+		selector            = `{app="sshd"} !~ "^Accepted [a-z-]+ for "`
+		action              = "drop"
+		drop_counter_reason = "not_a_login"
+	}
+}
+
+clean "journal" {
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://192.168.0.11/loki/api/v1/push"
+
+		// Without an end: the journal is the buffer while Loki is down. Not while its route does not
+		// exist: a 404 drops the lines.
+		max_backoff_retries = 0
+	}
+}

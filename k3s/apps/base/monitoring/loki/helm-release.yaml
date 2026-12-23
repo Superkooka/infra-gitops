@@ -1,0 +1,85 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: loki-helm-release
+  namespace: monitoring
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: loki-helm-repository
+    namespace: flux-system
+  values:
+    fullnameOverride: loki
+
+    # One process with its data on a volume: the logs of the cluster are a few MB a day.
+    deploymentMode: Monolithic
+    singleBinary:
+      replicas: 1
+      persistence:
+        storageClass: longhorn
+        size: 5Gi
+        # Not worth a backup: 30 days of logs, of use when something breaks. The labels cannot change
+        # once the StatefulSet exists.
+        labels:
+          recurring-job.longhorn.io/source: enabled
+          recurring-job-group.longhorn.io/no-backup: enabled
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+
+    loki:
+      image:
+        digest: sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+      # A single tenant. Who can write and read is up to network-policy.yaml and ingressroute.yaml.
+      auth_enabled: false
+      commonConfig:
+        replication_factor: 1
+      storage:
+        type: filesystem
+      schemaConfig:
+        configs:
+          - from: "2026-12-01"
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index:
+              prefix: index_
+              period: 24h
+      compactor:
+        retention_enabled: true
+        delete_request_store: filesystem
+      limits_config:
+        # As long as the metrics. Loki has no limit in size: Alloy limits what each service sends.
+        retention_period: 30d
+        ingestion_rate_mb: 2
+        ingestion_burst_size_mb: 4
+        max_global_streams_per_user: 2000
+        # The volume of logs in Explore.
+        volume_enabled: true
+      analytics:
+        reporting_enabled: false
+
+    # What a cluster of Loki needs, or a test of it.
+    read:
+      replicas: 0
+    write:
+      replicas: 0
+    backend:
+      replicas: 0
+    gateway:
+      enabled: false
+    chunksCache:
+      enabled: false
+    resultsCache:
+      enabled: false
+    lokiCanary:
+      enabled: false
+    test:
+      enabled: false
+    sidecar:
+      rules:
+        enabled: false

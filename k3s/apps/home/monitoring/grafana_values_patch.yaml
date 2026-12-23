@@ -21,6 +21,14 @@ spec:
       server:
         domain: grafana.superkooka.com
         root_url: "%(protocol)s://%(domain)s"
+      dashboards:
+        default_home_dashboard_path: /var/lib/grafana/dashboards/default/overview.json
+      # Anyone can read them, and nothing here does
+      metrics:
+        enabled: false
+      # Of the pages that need no login, the public dashboards included
+      auth.anonymous:
+        hide_version: true
 
     datasources:
       datasources.yaml:
@@ -32,6 +40,14 @@ spec:
             access: proxy
             url: http://prometheus-helm-release-server.monitoring.svc.cluster.local
             isDefault: true
+            # The one of the scrapes: under it, $__rate_interval finds nothing
+            jsonData:
+              timeInterval: 1m
+          - name: Loki
+            type: loki
+            uid: loki
+            access: proxy
+            url: http://loki.monitoring.svc.cluster.local:3100
 
     dashboardProviders:
       dashboardproviders.yaml:
@@ -42,11 +58,20 @@ spec:
             folder: ""
             type: file
             disableDeletion: false
-            # Dashboards come from git: UI changes are lost on restart,
+            # Dashboards come from git, changes cannot be saved in the UI:
             # export the JSON and commit it to keep them
             editable: true
             options:
               path: /var/lib/grafana/dashboards/default
+          # Readable without an account, once opened by grafana-public-dashboards-job.yaml
+          - name: public
+            orgId: 1
+            folder: Public
+            type: file
+            disableDeletion: false
+            options:
+              path: /var/lib/grafana/dashboards/public
 
     dashboardsConfigMaps:
       default: grafana-dashboards
+      public: grafana-public-dashboards
