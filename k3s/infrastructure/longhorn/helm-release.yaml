@@ -20,6 +20,7 @@ spec:
       defaultReplicaCount: 1 # single node
       storageMinimalAvailablePercentage: 0
       defaultDataLocality: strict-local # create pv on same node as pod only
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
     persistence:
       defaultClass: true
       defaultClassReplicaCount: 1
