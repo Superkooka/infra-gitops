@@ -5,6 +5,9 @@ metadata:
   namespace: media
 spec:
   replicas: 1
+  # Never two MariaDB on the same data directory.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: seafile

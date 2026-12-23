@@ -18,6 +18,9 @@ spec:
     mode:
       standalone:
         enabled: true
+        # Never two servers on the same volumes.
+        strategy:
+          type: Recreate
         existingClaim:
           dataClaim: rustfs-data-pvc
           logsClaim: rustfs-logs-pvc

@@ -5,6 +5,9 @@ metadata:
   namespace: game
 spec:
   replicas: 1
+  # Never two daemons on the same game servers.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: pelican-wings
