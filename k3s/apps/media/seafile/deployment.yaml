@@ -4,7 +4,7 @@ metadata:
   name: seafile
   namespace: media
 spec:
-  replicas: 1
+  replicas: 0
   # Never two MariaDB on the same data directory.
   strategy:
     type: Recreate
