@@ -16,17 +16,46 @@ spec:
     requests:
       storage: 10Gi
 ---
+# A directory of the RAID, on the node itself. Its name comes from the NFS provisioner that made it.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: rustfs-data-local
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: rustfs
+    name: rustfs-data-local-pvc
+  local:
+    path: /mnt/md0/rustfs/rustfs-rustfs-data-pvc-pvc-e31cdd6a-4205-4bb4-a469-f2dc353392e7
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - og-server
+---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: rustfs-data-pvc
+  name: rustfs-data-local-pvc
   namespace: rustfs
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
-    - ReadWriteMany
-  storageClassName: nfs
+    - ReadWriteOnce
+  storageClassName: ""
+  volumeName: rustfs-data-local
   resources:
     requests:
       storage: 1Ti

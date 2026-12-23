@@ -15,8 +15,9 @@ spec:
         namespace: flux-system
       version: 1.13.1
   values:
-    defaultSettings:
+    defaultBackupStore:
       backupTarget: "nfs://192.168.0.11:/mnt/md0/longhorn-backups"
+    defaultSettings:
       defaultReplicaCount: 1 # single node
       storageMinimalAvailablePercentage: 0
       defaultDataLocality: strict-local # create pv on same node as pod only

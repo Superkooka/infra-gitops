@@ -22,7 +22,7 @@ spec:
         strategy:
           type: Recreate
         existingClaim:
-          dataClaim: rustfs-data-pvc
+          dataClaim: rustfs-data-local-pvc
           logsClaim: rustfs-logs-pvc
       distributed:
         enabled: false

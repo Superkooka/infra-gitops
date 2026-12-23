@@ -5,7 +5,7 @@ What runs on the cluster, deployed by FluxCD (Kustomize and Helm) on k3s.
 - `cluster/home/`: the entry point of Flux (`flux/flux-system`, from `flux bootstrap`) and its
   top-level Kustomizations: `infrastructure`, `database-overlay`, and one for each namespace of the
   apps, in `apps/`, with only the dependencies it needs.
-- `infrastructure/`: what the apps rely on: sources, cert-manager, Traefik, Longhorn, NFS, NVIDIA,
+- `infrastructure/`: what the apps rely on: sources, cert-manager, Traefik, Longhorn, NVIDIA,
   PostgreSQL, RustFS. `infrastructure/kustomizations/` holds one Flux Kustomization each.
 - `apps/<namespace>/<app>/`: the apps, one directory each, with everything it needs: workload, Ingress,
   volumes, database, secrets.
@@ -32,7 +32,8 @@ changes in the cluster. To render it here:
 ### Data
 
 Two settings decide what happens to the data. `prune` is for what leaves the repository: Flux deletes
-it, so every PersistentVolumeClaim, Namespace, DatabaseClaim and PostgresInstance carries:
+it, so every PersistentVolume, PersistentVolumeClaim, Namespace, DatabaseClaim and PostgresInstance
+carries:
 
 ```yaml
 annotations:
@@ -42,8 +43,11 @@ annotations:
 The reclaim policy is for a claim deleted from the cluster, by hand or by Helm. It comes from the
 StorageClass, when the volume is created:
 
-- `longhorn`, the default, and `nfs` keep the data (`Retain`).
+- `longhorn`, the default, keeps the data (`Retain`).
 - `longhorn-ephemeral` deletes it (`Delete`): for what can be lost, such as logs and caches.
+
+RustFS has no class: its PersistentVolume, in `infrastructure/rustfs/volume.yaml`, is a directory of the
+RAID, kept too.
 
 Removing data for good is then done by hand, once it is out of the repository: `kubectl delete` the
 claim, then its PersistentVolume, then delete the volume in Longhorn, which holds the space until then.
