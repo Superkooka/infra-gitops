@@ -5,7 +5,6 @@ resources:
   - gotk-components.yaml
   - gotk-sync.yaml
   - ../../apps
-  - ../../apps.yaml
   - ../../database-overlay.yaml
   - ../../infrastructure.yaml
 # The keys comin trusts, so the cluster deploys only the commits NixOS would. Generated from the
