@@ -9,7 +9,8 @@ metadata:
     # A job is immutable: Flux replaces it, which runs it again.
     kustomize.toolkit.fluxcd.io/force: enabled
 spec:
-  backoffLimit: 10
+  # Grafana locks the account after five wrong passwords, for the people too
+  backoffLimit: 1
   # Rather than waiting forever for a dashboard that does not come
   activeDeadlineSeconds: 3600
   template:
@@ -38,7 +39,14 @@ spec:
                 api=$GRAFANA_URL/api/dashboards/uid/$dashboard
                 # The visitors cannot choose the period: they would choose the cost of the queries.
                 settings='{"uid":"'$dashboard'","accessToken":"'$token'","share":"public","isEnabled":true,"timeSelectionEnabled":false,"annotationsEnabled":false}'
-                until grafana --output /dev/null "$api"; do echo "waiting for $dashboard..."; sleep 5; done
+                until status=$(grafana --output /dev/null --write-out '%{http_code}' "$api"); do
+                  if [ "$status" = 401 ]; then
+                    echo "Grafana refuses the password of grafana-admin-secret."
+                    exit 1
+                  fi
+                  echo "waiting for $dashboard..."
+                  sleep 5
+                done
                 grafana --request PATCH --data "$settings" "$api/public-dashboards/$dashboard" \
                   || grafana --data "$settings" "$api/public-dashboards/"
                 curl --silent --show-error --fail --output /dev/null "$GRAFANA_URL/api/public/dashboards/$token"

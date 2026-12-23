@@ -33,8 +33,10 @@ og-server and falls with it: what it says about an outage comes after.
 
 The dashboards of `dashboards/public` can be read without an account. They only use the `public:*`
 series (`rules/public.yaml`), which hold numbers for a whole service: keep it so, the visitors see
-the labels too. `grafana-public-dashboards-job.yaml` opens them and holds their addresses. Run it
-again after losing the volume of Grafana:
+the labels too. `grafana-public-dashboards-job.yaml` opens them and holds their addresses, with the
+account of `grafana-admin-secret`. Grafana only reads this Secret when it creates its database: a
+password changed on one side has to be changed on the other. Run the job again after that, or after
+losing the volume of Grafana:
 
 ```sh
 kubectl -n monitoring delete job grafana-public-dashboards  # Flux creates it again
