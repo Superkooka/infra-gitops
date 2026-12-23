@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - gotk-components.yaml
   - gotk-sync.yaml
+  - ../../apps
   - ../../apps.yaml
   - ../../database-overlay.yaml
   - ../../infrastructure.yaml

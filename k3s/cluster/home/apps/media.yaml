@@ -1,0 +1,21 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: media
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  path: ./k3s/apps/media
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # nvidia for the runtimeClass of Jellyfin
+  dependsOn:
+    - name: longhorn
+    - name: nvidia
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
