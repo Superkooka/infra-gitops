@@ -16,6 +16,8 @@ spec:
       labels:
         app: perforce-server
     spec:
+      securityContext:
+        fsGroup: 2000
       containers:
         - name: perforce-server
           image: forge.superkooka.com/superkooka/perforce-server:dirty-latest@sha256:16c1a4c365a7e451526e58a473f1eba5580113658a5da95ed1d6e9d84666f83f
@@ -55,7 +57,6 @@ spec:
           securityContext:
             runAsUser: 2000
             runAsGroup: 2000
-            fsGroup: 2000
 
           volumeMounts:
             - name: perforce-storage
