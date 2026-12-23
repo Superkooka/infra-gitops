@@ -20,6 +20,7 @@ if [ -z "${WORK:-}" ]; then
   trap 'rm -rf "$WORK"' EXIT
 fi
 mkdir -p "$WORK"/{builds,charts,schemas}
+rm -f "$WORK/rendered"
 
 failed=0
 error() {
@@ -129,6 +130,8 @@ for job in "${jobs[@]}"; do
     error "${job#*:}: the chart does not render: $(tail -n 3 "$WORK/charts/${job#*:}.log" | tr '\n' ' ')"
   fi
 done
+# For k3s-diff.sh: the script got this far, whatever the errors above.
+touch "$WORK/rendered"
 
 # --- Schemas ---
 

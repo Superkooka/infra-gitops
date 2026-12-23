@@ -9,7 +9,8 @@
 #   MAX_LINES: how many lines of difference to show in all (1000 by default)
 set -euo pipefail
 
-check=$(dirname "$(realpath "${BASH_SOURCE[0]}")")/k3s-check.sh
+scripts=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
+check=$scripts/k3s-check.sh
 left=${MAX_LINES:-1000}
 base=$(git merge-base "${1:-origin/main}" HEAD)
 
@@ -17,12 +18,23 @@ work=$(mktemp -d)
 trap 'git worktree remove --force "$work/tree" 2> /dev/null; rm -rf "$work"' EXIT
 git worktree add --quiet --detach "$work/tree" "$base"
 
+# The workflow only fetches the inputs of the branch.
+if ! git diff --quiet "$base" HEAD -- nix/flake.lock; then
+  "$scripts/flake-fetch.sh" "$work/tree/nix" >&2
+fi
+
 echo "Rendering $base, then the branch" >&2
 # What the base does not build would show as new. That it fails its schemas does not matter here.
 complete=true
 if ! (cd "$work/tree" && WORK=$work/before "$check") > "$work/before.log" 2>&1 \
   && grep -E '::error::.* does not (build|render)' "$work/before.log" >&2; then
   complete=false
+fi
+# Stopped halfway, by a download for example: all the charts would show as new.
+if [ ! -e "$work/before/rendered" ]; then
+  cat "$work/before.log" >&2
+  echo "::error::The rendering of $base did not finish: no difference to show." >&2
+  exit 1
 fi
 if ! WORK=$work/after "$check" >&2; then
   echo "The manifests do not pass the check: no difference to show, see the workflow \`k3s\`."
