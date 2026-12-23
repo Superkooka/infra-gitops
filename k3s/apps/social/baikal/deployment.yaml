@@ -12,7 +12,7 @@ spec:
     matchLabels:
       app: baikal
   strategy:
-    type: Recreate # not sure
+    type: Recreate
   template:
     metadata:
       labels:

@@ -3,6 +3,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - console-login-secret.yaml
-  - login-secret.yaml
   - volume.yaml
   - helm-release.yaml

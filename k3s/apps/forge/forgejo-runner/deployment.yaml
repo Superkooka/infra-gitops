@@ -86,15 +86,6 @@ spec:
             limits:
               cpu: "4"
               memory: 6Gi
-          # readinessProbe:
-          #   exec:
-          #     command:
-          #       - sh
-          #       - -c
-          #       - "docker --host tcp://127.0.0.1:2376 --tlsverify --tlscacert /certs/client/ca.pem --tlscert /certs/client/cert.pem --tlskey /certs/client/key.pem info"
-          #   initialDelaySeconds: 10
-          #   periodSeconds: 5
-          #   failureThreshold: 12
 
       volumes:
         - name: runner-secret

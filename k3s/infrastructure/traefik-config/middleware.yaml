@@ -5,7 +5,7 @@ metadata:
   namespace: kube-system
 spec:
   basicAuth:
-    secret: basic-auth-secret # should be rename
+    secret: basic-auth-secret
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
