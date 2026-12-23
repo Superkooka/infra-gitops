@@ -62,8 +62,8 @@
         # nothing else checks them before Flux.
         monitoring-files = pkgs.runCommand "monitoring-files" { } ''
           ${pkgs.lib.getExe' pkgs.prometheus.cli "promtool"} test rules \
-            ${../k3s/apps/home/monitoring/rules}/tests*.yaml
-          ${pkgs.lib.getExe pkgs.grafana-alloy} validate ${../k3s/apps/base/monitoring/alloy}
+            ${../k3s/apps/monitoring/prometheus/rules}/tests*.yaml
+          ${pkgs.lib.getExe pkgs.grafana-alloy} validate ${../k3s/apps/monitoring/alloy}
           touch $out
         '';
       };

@@ -1,0 +1,397 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus-helm-release
+  namespace: monitoring
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: prometheus-helm-repository
+    namespace: flux-system
+  values:
+    # No notification target yet (see Gotify in TODO.md)
+    alertmanager:
+      enabled: false
+    prometheus-pushgateway:
+      enabled: false
+
+    server:
+      # Keep 30 days, but never more than 8GB: the TSDB needs some free
+      # space on the 10Gi volume to compact its blocks
+      retention: 30d
+      retentionSize: 8GB
+      persistentVolume:
+        enabled: true
+        storageClass: longhorn
+        size: 10Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 2Gi
+      # Same token as forgejo-metrics-token-secret in the forge namespace
+      extraSecretMounts:
+        - name: forgejo-metrics-token
+          mountPath: /etc/secrets/forgejo
+          secretName: forgejo-metrics-token-secret
+          readOnly: true
+      extraConfigmapMounts:
+        - name: rules
+          mountPath: /etc/prometheus/rules
+          configMap: prometheus-rules
+          readOnly: true
+
+    # On the hosts themselves (nix/system/monitoring.nix): og-sentinel is out of the cluster, and only
+    # there does it see systemd, comin and the SMART of the disks
+    prometheus-node-exporter:
+      enabled: false
+
+    # The rules, in the ConfigMap of kustomization.yaml
+    serverFiles:
+      prometheus.yml:
+        rule_files:
+          - /etc/prometheus/rules/*.yaml
+
+    kube-state-metrics:
+      enabled: true
+      # What the rules and the dashboards read. By default it also lists the Secrets and the
+      # ConfigMaps, thousands of series because of the Helm releases
+      collectors:
+        - cronjobs
+        - daemonsets
+        - deployments
+        - jobs
+        - nodes
+        - persistentvolumeclaims
+        - pods
+        - statefulsets
+      # The volumes left out of the backups on purpose
+      metricLabelsAllowlist:
+        - persistentvolumeclaims=[recurring-job-group.longhorn.io/no-backup]
+      rbac:
+        extraRules:
+          - apiGroups:
+              - source.toolkit.fluxcd.io
+              - kustomize.toolkit.fluxcd.io
+              - helm.toolkit.fluxcd.io
+            resources:
+              - gitrepositories
+              - ocirepositories
+              - helmrepositories
+              - helmcharts
+              - kustomizations
+              - helmreleases
+            verbs: ["list", "watch"]
+      # "exported_namespace", because "namespace" is already the namespace
+      # of the kube-state-metrics pod
+      customResourceState:
+        enabled: true
+        config:
+          kind: CustomResourceStateMetrics
+          spec:
+            resources:
+              - groupVersionKind:
+                  group: kustomize.toolkit.fluxcd.io
+                  version: v1
+                  kind: Kustomization
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux Kustomization resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, lastAppliedRevision]
+              - groupVersionKind:
+                  group: helm.toolkit.fluxcd.io
+                  version: v2
+                  kind: HelmRelease
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux HelmRelease resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, history, "0", chartVersion]
+              - groupVersionKind:
+                  group: source.toolkit.fluxcd.io
+                  version: v1
+                  kind: GitRepository
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux GitRepository resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, artifact, revision]
+              - groupVersionKind:
+                  group: source.toolkit.fluxcd.io
+                  version: v1
+                  kind: OCIRepository
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux OCIRepository resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, artifact, revision]
+              - groupVersionKind:
+                  group: source.toolkit.fluxcd.io
+                  version: v1
+                  kind: HelmRepository
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux HelmRepository resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, artifact, revision]
+              - groupVersionKind:
+                  group: source.toolkit.fluxcd.io
+                  version: v1
+                  kind: HelmChart
+                metricNamePrefix: gotk
+                metrics:
+                  - name: resource_info
+                    help: The current state of a Flux HelmChart resource.
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name: [metadata, name]
+                    labelsFromPath:
+                      exported_namespace: [metadata, namespace]
+                      ready: [status, conditions, "[type=Ready]", status]
+                      suspended: [spec, suspend]
+                      revision: [status, artifact, revision]
+
+    scrapeConfigs:
+      # Many series, not used by the dashboards
+      kubernetes-api-servers:
+        enabled: false
+      # How full the volumes are: Longhorn only knows the blocks they once wrote, snapshots included.
+      # k3s answers with 10 MB of other metrics, so not every minute; beyond 5, there would be gaps
+      kubernetes-nodes:
+        scrape_interval: 4m
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: kubelet_volume_stats_(available|capacity|used)_bytes|kubelet_volume_stats_inodes(_used)?
+      kubernetes-nodes-cadvisor:
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes
+          # container="" is the total of the pod (counted twice otherwise),
+          # container="POD" is the pause container
+          - source_labels: [container]
+            action: drop
+            regex: "|POD"
+      prometheus-pushgateway:
+        enabled: false
+      # Replaced by blackbox-ingresses
+      kubernetes-services:
+        enabled: false
+
+      blackbox-ingresses:
+        metrics_path: /probe
+        params:
+          module: [http_service]
+        kubernetes_sd_configs:
+          - role: ingress
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_ingress_annotation_prometheus_io_probe]
+            action: drop
+            regex: "false"
+          # Wildcard hosts (*.pages.forge...) have no URL to check
+          - source_labels: [__meta_kubernetes_ingress_host]
+            action: drop
+            regex: '\*.*'
+          # The ingresses of cert-manager, there for a minute at each renewal
+          - source_labels: [__meta_kubernetes_ingress_name]
+            action: drop
+            regex: cm-acme-http-solver-.+
+          - source_labels:
+              - __meta_kubernetes_ingress_scheme
+              - __address__
+              - __meta_kubernetes_ingress_path
+            regex: (.+);(.+);(.+)
+            replacement: ${1}://${2}${3}
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.monitoring.svc.cluster.local:9115
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_ingress_name]
+            target_label: ingress
+
+      # Whether log lines get lost, of the thousands of series of Loki and Alloy
+      logs:
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [monitoring]
+        relabel_configs:
+          - source_labels:
+              - __meta_kubernetes_pod_container_name
+              - __meta_kubernetes_pod_container_port_number
+            action: keep
+            regex: loki;3100|alloy;12345
+          - source_labels: [__meta_kubernetes_pod_container_name]
+            target_label: app
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: keep
+            regex: loki_write_(sent|dropped)_entries_total|loki_process_dropped_lines_total|loki_discarded_samples_total
+
+      # Own job because the longhorn chart can not annotate its Service.
+      # Needs the NetworkPolicy in infrastructure/longhorn-config.
+      longhorn:
+        kubernetes_sd_configs:
+          - role: endpointslice
+            namespaces:
+              names: [longhorn]
+        relabel_configs:
+          - source_labels:
+              - __meta_kubernetes_service_name
+              - __meta_kubernetes_endpointslice_port_name
+            action: keep
+            regex: longhorn-backend;manager
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node
+      # The machines (nix/system/monitoring.nix). og-sentinel by its name, which the DHCP of the router
+      # keeps up to date, og-server by the fixed address of the manifests
+      node:
+        static_configs: &hosts
+          - targets: ["192.168.0.11"]
+            labels:
+              instance: og-server
+          - targets: ["og-sentinel"]
+            labels:
+              instance: og-sentinel
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:9101
+      comin:
+        static_configs: *hosts
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:4243
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            action: drop
+            regex: go_.+|process_.+|promhttp_.+
+      fail2ban:
+        static_configs: *hosts
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __address__
+            replacement: ${1}:9191
+      # A disk that no longer answers can hold the scrape for long
+      smartctl:
+        scrape_interval: 2m
+        scrape_timeout: 110s
+        static_configs:
+          - targets: ["192.168.0.11:9633"]
+            labels:
+              instance: og-server
+
+      # What has no Ingress, or whose Ingress does not tell enough: the page of Forgejo is the one of
+      # Anubis, which answers without it
+      blackbox-services:
+        metrics_path: /probe
+        static_configs:
+          - targets: ["https://forge.superkooka.com/api/healthz"]
+            labels: {service: Forgejo, __param_module: http_ok}
+          - targets: ["192.168.0.11:22"]
+            labels: {service: Forgejo SSH, __param_module: ssh}
+          # A site that does not exist: git-pages answers 404, Traefik 503 without it
+          - targets: ["https://status.pages.forge.superkooka.com/"]
+            labels: {service: Forgejo Pages, __param_module: http_service}
+          # Its pages answer 200 even without the database
+          - targets: ["https://kanban.superkooka.com/healthcheck.php"]
+            labels: {service: Kanboard, __param_module: http_ok}
+          - targets: ["192.168.0.11:53"]
+            labels: {service: DNS, __param_module: dns}
+          - targets: ["192.168.0.11:1666"]
+            labels: {service: Perforce, __param_module: tcp}
+          - targets: ["192.168.0.11:2022"]
+            labels: {service: SFTP of the game servers, __param_module: ssh}
+          - targets: ["http://og-sentinel/infra-gitops/"]
+            labels: {service: Mirrors, __param_module: http_ok}
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__address__]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.monitoring.svc.cluster.local:9115
+
+      # Own job because annotations can not send the token
+      forgejo:
+        authorization:
+          type: Bearer
+          credentials_file: /etc/secrets/forgejo/token
+        kubernetes_sd_configs:
+          - role: endpointslice
+            namespaces:
+              names: [forge]
+        relabel_configs:
+          # The other container ports of the pod (SSH) are discovered too
+          - source_labels:
+              - __meta_kubernetes_service_name
+              - __meta_kubernetes_endpointslice_port_name
+            action: keep
+            regex: forgejo-http;http
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+    configmapReload:
+      prometheus:
+        # Reloads Prometheus when the rules change
+        extraVolumeDirs:
+          - /etc/prometheus/rules
+        extraConfigmapMounts:
+          - name: rules
+            mountPath: /etc/prometheus/rules
+            configMap: prometheus-rules
+            readOnly: true

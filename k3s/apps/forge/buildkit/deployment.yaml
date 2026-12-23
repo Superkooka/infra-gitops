@@ -1,0 +1,81 @@
+# Builds the images of the CI jobs, which have no Docker daemon to build with. Rootless, and in the
+# user namespace of its pod. One for each runner, whose jobs share its cache: this one is for
+# forgejo-runner, ../forgejo-runner/personal-runner/buildkit for the personal one.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: buildkitd
+  namespace: forge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: buildkitd
+  template:
+    metadata:
+      labels:
+        app: buildkitd
+        ci: untrusted
+    spec:
+      hostUsers: false
+      automountServiceAccountToken: false
+      containers:
+        - name: buildkitd
+          image: docker.io/moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+          imagePullPolicy: IfNotPresent
+          args:
+            - --addr
+            - unix:///run/user/1000/buildkit/buildkitd.sock
+            - --addr
+            - tcp://0.0.0.0:1234
+            - --oci-worker-gc-keepstorage=10000
+          ports:
+            - name: buildkit
+              containerPort: 1234
+          readinessProbe:
+            exec:
+              command: ["buildctl", "debug", "workers"]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          livenessProbe:
+            exec:
+              command: ["buildctl", "debug", "workers"]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          # rootlesskit creates its user and mount namespaces itself.
+          securityContext:
+            # Without it, no /proc for the PID namespace of a build step, which would then have to see
+            # the processes of the daemon (--oci-worker-no-process-sandbox). Needs hostUsers: false.
+            procMount: Unmasked
+            seccompProfile:
+              type: Unconfined
+            appArmorProfile:
+              type: Unconfined
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 4Gi
+          volumeMounts:
+            - name: buildkit-data
+              mountPath: /home/user/.local/share/buildkit
+            - name: subid
+              mountPath: /etc/subuid
+              subPath: user
+              readOnly: true
+            - name: subid
+              mountPath: /etc/subgid
+              subPath: user
+              readOnly: true
+      volumes:
+        - name: buildkit-data
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: subid
+          configMap:
+            name: ci-subid

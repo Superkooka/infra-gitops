@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner
+  namespace: forge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forgejo-runner
+  template:
+    metadata:
+      labels:
+        app: forgejo-runner
+        ci: untrusted
+    spec:
+      # The uids of the pod, root included, are unprivileged ones on the node that nothing else has:
+      # its uid 1000 is not the one of kooka.
+      hostUsers: false
+      automountServiceAccountToken: false
+      containers:
+        - name: forgejo-runner
+          image: code.forgejo.org/forgejo/runner:13.3.0@sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015
+          imagePullPolicy: IfNotPresent
+          command:
+            - "sh"
+            - "-c"
+            - |
+              while ! nc -z 127.0.0.1 2376 </dev/null; do
+                echo 'waiting for docker daemon...';
+                sleep 5;
+              done
+              /bin/forgejo-runner --config /etc/runner/config.yaml daemon
+          env:
+            - name: DOCKER_HOST
+              value: tcp://127.0.0.1:2376
+            - name: DOCKER_CERT_PATH
+              value: /certs/client
+            - name: DOCKER_TLS_VERIFY
+              value: "1"
+          volumeMounts:
+            - name: runner-secret
+              mountPath: /etc/runner-secret
+              readOnly: true
+            - name: runner-configfile
+              mountPath: /etc/runner
+            - name: docker-certs
+              mountPath: /certs
+
+        - name: dind
+          image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: /certs
+            # The socket of the rootless daemon, for the docker CLI of this container.
+            - name: DOCKER_HOST
+              value: unix:///run/user/1000/docker.sock
+          volumeMounts:
+            - name: docker-certs
+              mountPath: /certs
+            # overlay2 cannot stack on the overlay rootfs of the container. The parent of the data of
+            # dockerd, which changes the mode of its directory and so must own it.
+            - name: docker-data
+              mountPath: /home/rootless/.local/share
+            - name: subid
+              mountPath: /etc/subuid
+              subPath: rootless
+              readOnly: true
+            - name: subid
+              mountPath: /etc/subgid
+              subPath: rootless
+              readOnly: true
+          # Rootless: dockerd and the jobs run without capabilities, as the uid 1000 of the pod.
+          # Privileged, within the user namespace of the pod, only so that rootlesskit can mount /proc
+          # and /sys in its namespaces.
+          securityContext:
+            privileged: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          # readinessProbe:
+          #   exec:
+          #     command:
+          #       - sh
+          #       - -c
+          #       - "docker --host tcp://127.0.0.1:2376 --tlsverify --tlscacert /certs/client/ca.pem --tlscert /certs/client/cert.pem --tlskey /certs/client/key.pem info"
+          #   initialDelaySeconds: 10
+          #   periodSeconds: 5
+          #   failureThreshold: 12
+
+      volumes:
+        - name: runner-secret
+          secret:
+            secretName: runner-secret
+        - name: docker-certs
+          emptyDir: {}
+        - name: docker-data
+          emptyDir:
+            sizeLimit: 40Gi
+        - name: subid
+          configMap:
+            name: ci-subid
+        - name: runner-configfile
+          configMap:
+            name: runner-configmap

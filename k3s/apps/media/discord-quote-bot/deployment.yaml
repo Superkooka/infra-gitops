@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discord-quote-bot
+  namespace: media
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: discord-quote-bot
+  template:
+    metadata:
+      labels:
+        app: discord-quote-bot
+    spec:
+      initContainers:
+        - name: migrate
+          image: forge.superkooka.com/superkooka/discord-quote-bot:1.1.0@sha256:bbae29d1c6589e00d22f9099336ec94b72cf5d4a90392cc9d50d4e5a0130b387
+          command:
+            - /usr/local/bin/migrate
+            - up
+          env:
+            - name: DB_PATH
+              value: /data/quote.db
+            - name: MIGRATIONS_DIR
+              value: "/app/migrations/"
+            - name: TZ
+              value: "UTC"
+
+          volumeMounts:
+            - name: discord-quote-bot-storage
+              mountPath: /data
+      containers:
+        - name: discord-quote-bot
+          image: forge.superkooka.com/superkooka/discord-quote-bot:1.1.0@sha256:bbae29d1c6589e00d22f9099336ec94b72cf5d4a90392cc9d50d4e5a0130b387
+
+          env:
+            - name: DISCORD_APPLICATION_ID
+              valueFrom:
+                secretKeyRef:
+                  name: discord-quote-bot-secret
+                  key: applicationId
+            - name: DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: discord-quote-bot-secret
+                  key: token
+            - name: DISCORD_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: discord-quote-bot-secret
+                  key: publicKey
+            - name: DB_PATH
+              value: /data/quote.db
+            - name: TZ
+              value: "UTC"
+
+          ports:
+            - containerPort: 9000
+              name: interaction-api
+
+          volumeMounts:
+            - name: discord-quote-bot-storage
+              mountPath: /data
+      volumes:
+        - name: discord-quote-bot-storage
+          persistentVolumeClaim:
+            claimName: discord-quote-bot-data-pvc

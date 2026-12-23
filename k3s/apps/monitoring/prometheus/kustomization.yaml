@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - forgejo-metrics-token-secret.yaml
+  - helm-release.yaml
+# No hash suffix: the prometheus chart uses the ConfigMap name as is
+# (extraConfigmapMounts)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: prometheus-rules
+    namespace: monitoring
+    files:
+      - rules/problems.yaml
+      - rules/public.yaml

@@ -3,6 +3,8 @@ kind: PostgresInstance
 metadata:
   name: main-postgresql-instance
   namespace: database
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   postgresServiceRef:
     name: light-k8s-postgres-operator-postgresql

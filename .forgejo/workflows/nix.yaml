@@ -13,8 +13,8 @@ on:
     paths:
       - nix/**
       # Read by nix/system/monitoring.nix and the check monitoring-files
-      - k3s/apps/base/monitoring/alloy/**
-      - k3s/apps/home/monitoring/rules/**
+      - k3s/apps/monitoring/alloy/**
+      - k3s/apps/monitoring/prometheus/rules/**
       - .forgejo/workflows/nix.yaml
       - .forgejo/scripts/flake-*.sh
   workflow_dispatch:

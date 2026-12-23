@@ -6,7 +6,6 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  persistentVolumeReclaimPolicy: Retain
   accessModes:
     - ReadWriteOnce
   storageClassName: longhorn

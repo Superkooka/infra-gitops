@@ -1,4 +1,4 @@
-# Pelican Wings runs in the cluster (k3s/apps/*/game/pelican-wings) and starts the game servers
+# Pelican Wings runs in the cluster (k3s/apps/game/pelican-wings) and starts the game servers
 # through the socket of this daemon. Docker publishes their ports itself, ahead of the firewall.
 {
   virtualisation.docker = {
