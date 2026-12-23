@@ -5,7 +5,6 @@ metadata:
   namespace: media
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-    recurring-job-group.longhorn.io/default: enabled
 spec:
   accessModes:
     - ReadWriteOnce
@@ -23,7 +22,6 @@ metadata:
   namespace: media
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-    recurring-job-group.longhorn.io/default: enabled
 spec:
   accessModes:
     - ReadWriteOnce
@@ -41,7 +39,9 @@ metadata:
   namespace: media
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-    recurring-job-group.longhorn.io/default: enabled
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/no-backup: enabled
 spec:
   accessModes:
     - ReadWriteOnce

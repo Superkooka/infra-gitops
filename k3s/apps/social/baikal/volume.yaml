@@ -5,7 +5,6 @@ metadata:
   namespace: social
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-    recurring-job-group.longhorn.io/default: enabled
 spec:
   accessModes:
     - ReadWriteOnce
@@ -22,7 +21,6 @@ metadata:
   namespace: social
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
-    recurring-job-group.longhorn.io/default: enabled
 spec:
   accessModes:
     - ReadWriteOnce
