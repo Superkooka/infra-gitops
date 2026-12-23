@@ -6,7 +6,6 @@ resources:
   - deployment.yaml
   - network-policy.yaml
   - runner-secret.yaml
-  - volume.yaml
   - personal-runner
   - nix-runner
   - nix-runner/attic-secret.yaml

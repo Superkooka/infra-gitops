@@ -46,8 +46,6 @@ spec:
               mountPath: /etc/runner
             - name: docker-certs
               mountPath: /certs
-            # - name: runner-data
-            #   mountPath: /data
 
         - name: dind
           image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
@@ -99,9 +97,6 @@ spec:
           #   failureThreshold: 12
 
       volumes:
-        - name: runner-data
-          persistentVolumeClaim:
-            claimName: forgejo-runner-data-pvc
         - name: runner-secret
           secret:
             secretName: runner-secret

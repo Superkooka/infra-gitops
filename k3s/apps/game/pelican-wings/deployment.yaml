@@ -57,9 +57,6 @@ spec:
         - name: pelican-wings-config
           hostPath:
             path: /etc/pelican/
-        # - name: pelican-wings-config
-        #   persistentVolumeClaim:
-        #     claimName: pelican-wings-config-pvc
         - name: pelican-wings-data
           persistentVolumeClaim:
             claimName: pelican-wings-data-pvc
