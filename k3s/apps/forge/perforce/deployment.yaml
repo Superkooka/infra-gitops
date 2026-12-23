@@ -5,6 +5,9 @@ metadata:
   namespace: forge
 spec:
   replicas: 1
+  # Never two servers on the same database.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: perforce-server

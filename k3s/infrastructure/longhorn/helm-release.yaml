@@ -20,6 +20,16 @@ spec:
       defaultReplicaCount: 1 # single node
       storageMinimalAvailablePercentage: 0
       defaultDataLocality: strict-local # create pv on same node as pod only
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
+    csi: # single node
+      attacherReplicaCount: 1
+      provisionerReplicaCount: 1
+      resizerReplicaCount: 1
+      snapshotterReplicaCount: 1
+    longhornGlobalManager:
+      replicas: 1
+    longhornUI:
+      replicas: 1
     persistence:
       defaultClass: true
       defaultClassReplicaCount: 1

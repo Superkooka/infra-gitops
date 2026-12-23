@@ -5,6 +5,9 @@ metadata:
   namespace: game
 spec:
   replicas: 1
+  # Never two panels on the same data.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: pelican-panel

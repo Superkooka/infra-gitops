@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - forge.yaml
+  - game.yaml
+  - kanboard.yaml
+  - media.yaml
+  - miniflux.yaml
+  - monitoring.yaml
+  - network.yaml
+  - social.yaml

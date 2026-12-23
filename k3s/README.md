@@ -3,7 +3,8 @@
 What runs on the cluster, deployed by FluxCD (Kustomize and Helm) on k3s.
 
 - `cluster/home/`: the entry point of Flux (`flux/flux-system`, from `flux bootstrap`) and its
-  top-level Kustomizations: `infrastructure`, `database-overlay`, `apps`.
+  top-level Kustomizations: `infrastructure`, `database-overlay`, and one for each namespace of the
+  apps, in `apps/`, with only the dependencies it needs.
 - `infrastructure/`: what the apps rely on: sources, cert-manager, Traefik, Longhorn, NFS, NVIDIA,
   PostgreSQL, RustFS. `infrastructure/kustomizations/` holds one Flux Kustomization each.
 - `apps/<namespace>/<app>/`: the apps, one directory each, with everything it needs: workload, Ingress,
@@ -16,7 +17,8 @@ patch is only for a second instance of the same thing (`apps/forge/forgejo-runne
 `apps/forge/forgejo-runner/personal-runner/buildkit`).
 
 To add an app: its directory, a `kustomization.yaml` that lists its files, and its name in the
-`kustomization.yaml` of its namespace. Files are named after what they hold: `deployment.yaml`,
+`kustomization.yaml` of its namespace. A new namespace also needs its Flux Kustomization in
+`cluster/home/apps/`. Files are named after what they hold: `deployment.yaml`,
 `helm-release.yaml`, `ingress.yaml`, `volume.yaml`, `databaseclaim.yaml`, `*-secret.yaml` (SOPS).
 
 ### Data

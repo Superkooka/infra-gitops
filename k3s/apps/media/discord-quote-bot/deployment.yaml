@@ -5,6 +5,9 @@ metadata:
   namespace: media
 spec:
   replicas: 1
+  # Never two bots on the same SQLite database, which the new one migrates first.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: discord-quote-bot
