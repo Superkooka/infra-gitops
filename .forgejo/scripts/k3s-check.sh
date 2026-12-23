@@ -7,7 +7,7 @@
 #   - validates the result against the schemas of the Kubernetes version of og-server, and of the CRDs
 #     that these same manifests and charts install. An unknown field is an error: Kubernetes drops it
 #     without a word.
-# The SOPS files are encrypted whole: they are built, not validated.
+# SOPS encrypts only the values of the Secrets (.sops.yaml): the rest is checked like any manifest.
 #
 # Usage: k3s-check.sh
 #   WORK: where to write the builds, the charts and the schemas (a temporary directory by default)
@@ -32,7 +32,7 @@ error() {
 # build NAME PATH, as Flux does: it lets a kustomization.yaml read files above its directory.
 build() {
   if ! kustomize build --load-restrictor LoadRestrictionsNone "$2" \
-    | yq 'select(has("sops") | not)' > "$WORK/builds/$1.yaml"; then
+    | yq 'del(.sops)' > "$WORK/builds/$1.yaml"; then
     error "$1: $2 does not build"
   fi
 }

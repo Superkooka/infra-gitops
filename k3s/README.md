@@ -21,6 +21,9 @@ To add an app: its directory, a `kustomization.yaml` that lists its files, and i
 `cluster/home/apps/`. Files are named after what they hold: `deployment.yaml`,
 `helm-release.yaml`, `ingress.yaml`, `volume.yaml`, `databaseclaim.yaml`, `*-secret.yaml` (SOPS).
 
+SOPS encrypts only the values of a Secret (`.sops.yaml`), so its name and its keys can be read in the
+repository. Change it with `sops edit`, even for the readable part: the checksum covers the whole file.
+
 Before a merge, the CI builds what Flux would deploy, renders the Helm charts and validates it all
 (`.forgejo/workflows/k3s.yaml`). On a pull request, it also comments what changes in the cluster,
 charts included. To run them here: `.forgejo/scripts/k3s-check.sh` and `k3s-diff.sh`.
