@@ -21,6 +21,14 @@ To add an app: its directory, a `kustomization.yaml` that lists its files, and i
 `cluster/home/apps/`. Files are named after what they hold: `deployment.yaml`,
 `helm-release.yaml`, `ingress.yaml`, `volume.yaml`, `databaseclaim.yaml`, `*-secret.yaml` (SOPS).
 
+SOPS encrypts only the values of a Secret (`.sops.yaml`), so its name and its keys can be read in the
+repository. Change it with `sops edit`, even for the readable part: the checksum covers the whole file.
+
+Before a merge, the CI renders what Flux would deploy with
+[flate](https://github.com/home-operations/flate) and validates it. On a pull request, it comments what
+changes in the cluster. To render it here:
+`flate test -p k3s/cluster/home --supply .forgejo/flate-supply.yaml`.
+
 ### Data
 
 Flux deletes what leaves the repository, and Longhorn the data of a deleted volume. So every

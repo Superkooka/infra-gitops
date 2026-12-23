@@ -1,0 +1,13 @@
+# Placeholders for flate, never deployed: the Secrets that the PostgreSQL operator creates in the
+# cluster, and that a HelmRelease reads with valuesFrom.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: forgejo-database-rw-secret
+  namespace: forge
+stringData:
+  host: placeholder
+  port: placeholder
+  database: placeholder
+  username: placeholder
+  password: placeholder

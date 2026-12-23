@@ -226,25 +226,13 @@ done <"$WORK/used"
 
 # Render every Flux Kustomization of the repository, offline.
 log "Rendering the Flux Kustomizations"
-# In a copy where files encrypted whole by SOPS (apiVersion and kind
-# included) become placeholder Secrets: they cannot be decrypted here.
-RENDER=$WORK/render
-mkdir -p "$RENDER"
-git ls-files -z | xargs -0 cp --parents -t "$RENDER" # working tree, migrated files included
-STUBS=0
-while read -r file; do
-  printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: sops-placeholder-%s\n' "$STUBS" >"$RENDER/$file"
-  STUBS=$((STUBS + 1))
-done < <(grep -lE '^apiVersion: ENC\[' "${MANIFESTS[@]}" || true)
-log "$STUBS fully encrypted SOPS files replaced by placeholders"
-
 RENDERED=0
 while read -r file index; do
   yq e "select(document_index == $index)" "$file" >"$WORK/ks.yaml"
   name=$(yq e '.metadata.name' "$WORK/ks.yaml")
   path=$(yq e '.spec.path' "$WORK/ks.yaml")
-  if ! (cd "$RENDER" && flux build kustomization "$name" --path "./${path#./}" \
-    --kustomization-file "$WORK/ks.yaml" --dry-run >/dev/null 2>"$WORK/build.err"); then
+  if ! flux build kustomization "$name" --path "./${path#./}" \
+    --kustomization-file "$WORK/ks.yaml" --dry-run >/dev/null 2>"$WORK/build.err"; then
     PROBLEMS+=("\`$file\`: Kustomization \`$name\` does not render: $(tr '\n' ' ' <"$WORK/build.err" | cut -c1-300)")
   fi
   RENDERED=$((RENDERED + 1))

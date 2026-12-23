@@ -1,8 +1,15 @@
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
+kind: OCIRepository
 metadata:
-  name: jetstack-helm-repository
+  name: cert-manager
   namespace: flux-system
 spec:
-  interval: 5m0s
-  url: https://charts.jetstack.io
+  interval: 1h
+  # https://quay.io/repository/jetstack/charts/cert-manager
+  url: oci://quay.io/jetstack/charts/cert-manager
+  ref:
+    tag: v1.21.4
+    digest: sha256:098dbf33a43a89d87e9cdaf4037f1b16c5b827de88ab7bb8a29459d2860a9f3b
+  # https://github.com/fluxcd/source-controller/issues/1932
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip

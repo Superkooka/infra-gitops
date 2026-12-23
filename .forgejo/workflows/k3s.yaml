@@ -1,0 +1,73 @@
+name: k3s
+
+# Checks the manifests of the cluster at each push, before Flux applies them from main. The charts are
+# third-party code: no secret enters here.
+
+on:
+  push:
+    paths:
+      - k3s/**
+      # Read by k3s/cluster/home/flux/flux-system
+      - nix/**/*.asc
+      - nix/flake.lock
+      - .forgejo/workflows/k3s.yaml
+      - .forgejo/flate-supply.yaml
+  workflow_dispatch:
+
+concurrency:
+  group: k3s-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+  CLUSTER: k3s/cluster/home
+  # The checkout has no remote with the GitHub URL of the GitRepository
+  FLATE_SOURCE_ROOT: flux-system=.
+  FLATE_SUPPLY: .forgejo/flate-supply.yaml
+  # Follow nix/hosts/og-server/k3s.nix: k3s ships Traefik
+  KUBERNETES_VERSION: 1.37.3
+  TRAEFIK_VERSION: v3.7.19
+
+jobs:
+  check:
+    # Has Nix, with a store that outlives the job.
+    runs-on: nix
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the inputs
+        run: .forgejo/scripts/flake-fetch.sh ./nix
+
+      - name: Install flate
+        uses: https://github.com/home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          # renovate: datasource=github-releases depName=home-operations/flate
+          version: v0.8.2
+
+      # `--base=`: everything, not only what the branch changes
+      - name: Render
+        run: flate test --base= -p "$CLUSTER" --kube-version "$KUBERNETES_VERSION"
+
+      - name: Validate
+        shell: bash
+        env:
+          # Encrypted Secrets, a CRD inside the k3s binary, and names with `:`, which it wrongly refuses
+          SKIP: Secret,CustomResourceDefinition,HelmChartConfig,Role,RoleBinding,ClusterRole,ClusterRoleBinding
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          mkdir "$work/crds"
+          build() { flate build --base= -p "$CLUSTER" --kube-version "$KUBERNETES_VERSION" "$@"; }
+
+          build --only-kinds CustomResourceDefinition > "$work/crds/cluster.yaml"
+          curl -fsSL --retry 3 -o "$work/crds/traefik.yaml" \
+            "https://raw.githubusercontent.com/traefik/traefik/$TRAEFIK_VERSION/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml"
+
+          build --skip-kinds "$SKIP" > "$work/manifests.yaml"
+          nix shell --inputs-from ./nix nixpkgs#kubectl-validate --command \
+            kubectl-validate "$work/manifests.yaml" --local-crds "$work/crds" --version "${KUBERNETES_VERSION%.*}"

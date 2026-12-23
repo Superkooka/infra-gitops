@@ -1,3 +1,7 @@
 creation_rules:
+  # Only the values of the Secrets: the CI reads the rest, without the key.
+  - path_regex: k3s/.*\.yaml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1svstfr65yepsdhxu3kxdy6t02gf6l779qxsqvd0dv2r0aqgzcpyqkwvl0c
   - path_regex: .*.yaml
     age: age1svstfr65yepsdhxu3kxdy6t02gf6l779qxsqvd0dv2r0aqgzcpyqkwvl0c

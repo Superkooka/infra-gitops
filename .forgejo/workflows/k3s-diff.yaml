@@ -1,0 +1,107 @@
+name: k3s diff
+
+# Comments on a pull request what it changes in the cluster, Helm charts included: the update of a
+# chart is one line in the repository. One comment, updated at each push.
+
+on:
+  pull_request:
+    paths:
+      - k3s/**
+      # Read by k3s/cluster/home/flux/flux-system
+      - nix/**/*.asc
+      - .forgejo/workflows/k3s-diff.yaml
+      - .forgejo/flate-supply.yaml
+
+concurrency:
+  group: k3s-diff-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+  CLUSTER: k3s/cluster/home
+  # The checkout has no remote with the GitHub URL of the GitRepository
+  FLATE_SOURCE_ROOT: flux-system=.
+  # Follows nix/hosts/og-server/k3s.nix
+  KUBERNETES_VERSION: 1.37.3
+
+jobs:
+  diff:
+    # The token of a fork cannot comment.
+    if: forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    # Has Nix, with a store that outlives the job.
+    runs-on: nix
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ forgejo.event.pull_request.head.sha }}
+          # Up to where the branch left its base
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the inputs
+        run: .forgejo/scripts/flake-fetch.sh ./nix
+
+      - name: Install flate
+        uses: https://github.com/home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          # renovate: datasource=github-releases depName=home-operations/flate
+          version: v0.8.2
+
+      # Not `flate diff`: it misses an app removed from cluster/home/apps.
+      - name: Compare
+        shell: bash
+        env:
+          BASE: ${{ forgejo.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          export FLATE_SUPPLY="$PWD/.forgejo/flate-supply.yaml"
+          git worktree add --quiet --detach "$work/base" "$(git merge-base "origin/$BASE" HEAD)"
+          render() { (cd "$1" && flate build --base= -p "$CLUSTER" --kube-version "$KUBERNETES_VERSION" --skip-kinds Secret); }
+
+          render "$work/base" > "$work/before.yaml"
+          render . > "$work/after.yaml"
+          nix shell --inputs-from ./nix nixpkgs#dyff --command dyff between --omit-header --output gitea \
+            --exclude-regexp '/metadata/labels/(helm\.sh/chart|app\.kubernetes\.io/version)$|/openAPIV3Schema/.*/description$' \
+            "$work/before.yaml" "$work/after.yaml" > "$work/diff"
+
+          {
+            if grep -q . "$work/diff"; then
+              printf '<details><summary>%s lines</summary>\n\n````diff\n' "$(wc -l < "$work/diff")"
+              head -c 100000 "$work/diff"
+              printf '\n````\n\n</details>\n'
+              if [ "$(wc -c < "$work/diff")" -gt 100000 ]; then echo "Cut: too long for a comment."; fi
+            else
+              echo "Nothing changes in the cluster."
+            fi
+          } > /tmp/k3s-diff.md
+
+      - name: Comment
+        shell: bash
+        env:
+          TOKEN: ${{ forgejo.token }}
+          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}/issues
+          PULL_REQUEST: ${{ forgejo.event.pull_request.number }}
+          COMMIT: ${{ forgejo.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          api() {
+            curl -fsS --retry 3 -H "Authorization: token $TOKEN" -H "Content-Type: application/json" "$@"
+          }
+
+          # Finds the comment of the previous push.
+          marker='<!-- k3s-diff -->'
+          { printf '%s\n### Changes in the cluster\n\nAt %s:\n\n' "$marker" "$COMMIT"; cat /tmp/k3s-diff.md; } \
+            | jq -Rs '{body: .}' > /tmp/comment.json
+          previous=$(api "$API/$PULL_REQUEST/comments" \
+            | jq -r --arg marker "$marker" 'map(select(.body | startswith($marker))) | last | .id // empty')
+
+          if [ -n "$previous" ]; then
+            api -X PATCH "$API/comments/$previous" -d @/tmp/comment.json > /dev/null
+          else
+            api -X POST "$API/$PULL_REQUEST/comments" -d @/tmp/comment.json > /dev/null
+          fi

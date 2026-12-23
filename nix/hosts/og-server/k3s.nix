@@ -5,7 +5,7 @@
     enable = true;
     role = "server";
     # Kubernetes cannot go back to an older minor, and the default k3s of nixpkgs can lag behind the
-    # cluster. Bump it one minor at a time.
+    # cluster. Bump it one minor at a time, with the versions in .forgejo/workflows/k3s*.yaml.
     package = pkgs.k3s_1_37;
     gracefulNodeShutdown.enable = true;
   };
