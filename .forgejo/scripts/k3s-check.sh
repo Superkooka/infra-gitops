@@ -84,7 +84,7 @@ traefik_crds=$(nix eval --raw --inputs-from ./nix nixpkgs#path --apply "path:
 
 # render RELEASE, a HelmRelease in JSON
 render() {
-  local release=$1 name namespace source kind chart from values path args=()
+  local release=$1 name namespace source kind chart from configmap values path args=()
   name=$(jq -r '.spec.releaseName // .metadata.name' <<< "$release")
   namespace=$(jq -r '.metadata.namespace' <<< "$release")
 
@@ -103,9 +103,19 @@ render() {
 
   # valuesFrom comes before values, as in Flux. The values of the Secrets are out of reach.
   while read -r from; do
+    configmap=$(jq -c --argjson from "$from" --arg namespace "$namespace" '.[] | select(.kind == "ConfigMap"
+      and .metadata.name == $from.name and .metadata.namespace == $namespace)' "$WORK/objects.json")
+    if [ -z "$configmap" ]; then
+      # `optional` excuses a missing ConfigMap, not a missing key, as in Flux.
+      if jq -e '.optional' <<< "$from" > /dev/null; then continue; fi
+      jq -r --arg namespace "$namespace" '"valuesFrom: no ConfigMap \(.name) in \($namespace)"' <<< "$from" >&2
+      return 1
+    fi
     values=$(mktemp -p "$WORK" values.XXXXXX)
-    jq -r --argjson from "$from" '.[] | select(.kind == "ConfigMap" and .metadata.name == $from.name)
-      | .data[$from.valuesKey // "values.yaml"]' "$WORK/objects.json" > "$values"
+    if ! jq -er --argjson from "$from" '.data[$from.valuesKey // "values.yaml"]' <<< "$configmap" > "$values"; then
+      jq -r '"valuesFrom: no key \(.valuesKey // "values.yaml") in the ConfigMap \(.name)"' <<< "$from" >&2
+      return 1
+    fi
     args+=(--values "$values")
   done < <(jq -c '.spec.valuesFrom // [] | .[] | select(.kind == "ConfigMap")' <<< "$release")
   while read -r path; do
