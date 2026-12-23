@@ -1,0 +1,43 @@
+name: k3s
+
+# Checks the manifests of the cluster (k3s/) at each push, before Flux applies them from main: they
+# build, the Helm charts render, and it all matches the schemas of Kubernetes and of the CRDs. The
+# charts are third-party code: no secret enters here.
+
+on:
+  push:
+    paths:
+      - k3s/**
+      # The version of k3s, and so of Kubernetes and Traefik
+      - nix/flake.lock
+      - nix/hosts/og-server/k3s.nix
+      # Read by k3s/cluster/home/flux/flux-system
+      - nix/**/*.asc
+      - .forgejo/workflows/k3s.yaml
+      - .forgejo/scripts/k3s-check.sh
+  workflow_dispatch:
+
+concurrency:
+  group: k3s-${{ forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+
+jobs:
+  check:
+    # Has Nix, with a store that outlives the job.
+    runs-on: nix
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the inputs
+        run: .forgejo/scripts/flake-fetch.sh ./nix
+
+      - name: Check the manifests
+        run: .forgejo/scripts/k3s-check.sh

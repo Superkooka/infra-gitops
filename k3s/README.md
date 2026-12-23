@@ -21,6 +21,9 @@ To add an app: its directory, a `kustomization.yaml` that lists its files, and i
 `cluster/home/apps/`. Files are named after what they hold: `deployment.yaml`,
 `helm-release.yaml`, `ingress.yaml`, `volume.yaml`, `databaseclaim.yaml`, `*-secret.yaml` (SOPS).
 
+Before a merge, the CI builds what Flux would deploy, renders the Helm charts and validates it all
+(`.forgejo/workflows/k3s.yaml`). To run it here: `.forgejo/scripts/k3s-check.sh`.
+
 ### Data
 
 Flux deletes what leaves the repository, and Longhorn the data of a deleted volume. So every
