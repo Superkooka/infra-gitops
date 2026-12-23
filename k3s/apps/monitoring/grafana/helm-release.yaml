@@ -26,6 +26,12 @@ spec:
 
     deploymentStrategy:
       type: Recreate
+    resources:
+      requests:
+        cpu: 50m
+        memory: 640Mi
+      limits:
+        memory: 1536Mi
     persistence:
       type: pvc
       enabled: true

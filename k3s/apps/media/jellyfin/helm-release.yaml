@@ -33,6 +33,14 @@ spec:
         - name: JELLYFIN_LOG_DIR
           value: "/var/log/jellyfin"
 
+    # The limit counts the files of memory-cache.
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1536Mi
+      limits:
+        memory: 12Gi
+
     podSecurityContext:
       runAsUser: 103
       runAsGroup: 110
