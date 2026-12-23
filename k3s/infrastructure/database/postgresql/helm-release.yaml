@@ -20,13 +20,18 @@ spec:
     postgresql:
       enabled: true
 
-      auth: {}
+      auth:
+        existingSecret: postgresql-secret
 
       primary:
         persistance:
           existingClaim: postgres-data-pvc
-
-  valuesFrom:
-    - kind: ConfigMap
-      name: postgresql-config
-      valuesKey: values.yaml
+        fips:
+          openssl: "off"
+        resources:
+          requests:
+            cpu: 500m
+            memory: 512Mi
+          limits:
+            cpu: "2"
+            memory: 1Gi
