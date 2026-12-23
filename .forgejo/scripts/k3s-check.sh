@@ -20,7 +20,8 @@ if [ -z "${WORK:-}" ]; then
   trap 'rm -rf "$WORK"' EXIT
 fi
 mkdir -p "$WORK"/{builds,charts,schemas}
-rm -f "$WORK/rendered"
+# What a previous run left would be taken for the current manifests. Only its files: WORK can be anywhere.
+rm -f "$WORK/rendered" "$WORK"/builds/*.yaml "$WORK"/charts/*.{yaml,log} "$WORK"/schemas/*.json
 
 failed=0
 error() {
