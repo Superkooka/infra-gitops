@@ -1,0 +1,207 @@
+# Runner of the jobs that use Nix, with the label `nix`. Its store outlives the jobs, which then only
+# download or build what is new.
+#
+# The daemon alone writes to the store, and builds in its sandbox. The jobs reach it through its
+# socket, in the store that dind mounts read-only.
+#
+# Every job can read the whole store: only repositories that may see each other's sources share it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nix-forgejo-runner
+  namespace: forge
+spec:
+  replicas: 1
+  # Never two daemons on the same store.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nix-forgejo-runner
+  template:
+    metadata:
+      labels:
+        app: nix-forgejo-runner
+        ci: untrusted
+    spec:
+      # As in forge/forgejo-runner/deployment.yaml. It matters most here: the daemon is root.
+      hostUsers: false
+      automountServiceAccountToken: false
+      initContainers:
+        # Puts Nix in the store, which hides the one of the image in the other containers. Copies
+        # only what is missing: everything on a new volume, the new version after an update of the
+        # image, otherwise nothing.
+        - name: install-nix
+          image: docker.io/nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+          imagePullPolicy: IfNotPresent
+          command:
+            - "sh"
+            - "-euc"
+            - |
+              tools=$(readlink -f /nix/var/nix/profiles/default)
+              system=$(dirname "$(dirname "$(readlink -f /etc/passwd)")")
+              nix=$(dirname "$(dirname "$(readlink -f "$(command -v nix)")")")
+              nix --extra-experimental-features nix-command \
+                copy --no-check-sigs --to 'local?root=/mnt' "$tools" "$system" "$nix"
+              # These links also keep them from the garbage collector.
+              mkdir -p /mnt/nix/var/nix/profiles
+              ln -sfn "$tools" /mnt/nix/var/nix/profiles/default
+              ln -sfn "$system" /mnt/nix/var/nix/profiles/system
+              ln -sfn "$nix" /mnt/nix/var/nix/profiles/nix
+          volumeMounts:
+            - name: store
+              mountPath: /mnt/nix
+              subPath: nix
+
+        # An init container that keeps running: the runner starts once the daemon answers.
+        - name: nix-daemon
+          image: docker.io/nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+          imagePullPolicy: IfNotPresent
+          restartPolicy: Always
+          command:
+            - "/nix/var/nix/profiles/default/bin/sh"
+            - "-euc"
+            - |
+              # The jobs add their roots there as the uid 1000 of the rootless dind.
+              chown 1000:1000 /nix-roots
+              exec nix-daemon
+          env:
+            - name: NIX_CONF_DIR
+              value: /etc/nix-daemon
+          startupProbe:
+            exec:
+              command:
+                - /nix/var/nix/profiles/default/bin/nix
+                - --extra-experimental-features
+                - nix-command
+                - store
+                - info
+                - --store
+                - daemon
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - name: store
+              mountPath: /nix
+              subPath: nix
+            - name: store
+              mountPath: /nix-roots
+              subPath: nix-roots
+            - name: nix-conf
+              mountPath: /etc/nix-daemon
+          # For the sandbox of the builds, within the user namespace of the pod.
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "8"
+              memory: 16Gi
+
+      containers:
+        - name: nix-forgejo-runner
+          image: code.forgejo.org/forgejo/runner:13.3.0@sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015
+          imagePullPolicy: IfNotPresent
+          command:
+            - "sh"
+            - "-c"
+            - |
+              while ! nc -z 127.0.0.1 2376 </dev/null; do
+                echo 'waiting for docker daemon...';
+                sleep 5;
+              done
+              /bin/forgejo-runner --config /etc/runner/config.yaml daemon
+          env:
+            - name: DOCKER_HOST
+              value: tcp://127.0.0.1:2376
+            - name: DOCKER_CERT_PATH
+              value: /certs/client
+            - name: DOCKER_TLS_VERIFY
+              value: "1"
+          volumeMounts:
+            - name: runner-configfile
+              mountPath: /etc/runner
+            - name: docker-certs
+              mountPath: /certs
+            - name: runner-secret
+              mountPath: /etc/runner-secret
+              readOnly: true
+
+        - name: dind
+          image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: /certs
+            - name: DOCKER_HOST
+              value: unix:///run/user/1000/docker.sock
+          volumeMounts:
+            - name: docker-certs
+              mountPath: /certs
+            - name: docker-data
+              mountPath: /home/rootless/.local/share
+            - name: subid
+              mountPath: /etc/subuid
+              subPath: rootless
+              readOnly: true
+            - name: subid
+              mountPath: /etc/subgid
+              subPath: rootless
+              readOnly: true
+            - name: store
+              mountPath: /nix
+              subPath: nix
+              readOnly: true
+            - name: store
+              mountPath: /nix-roots
+              subPath: nix-roots
+          # Rootless, as in forge/forgejo-runner/deployment.yaml. The root of a job is uid 1000
+          # here: the daemon sees it as an untrusted user, and /nix-roots is given to it.
+          securityContext:
+            privileged: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+
+      volumes:
+        - name: docker-certs
+          emptyDir: {}
+        - name: docker-data
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: subid
+          configMap:
+            name: ci-subid
+        - name: store
+          persistentVolumeClaim:
+            claimName: nix-runner-store-pvc
+        - name: runner-configfile
+          configMap:
+            name: nix-runner-configmap
+            items:
+              - key: config.yaml
+                path: config.yaml
+        - name: nix-conf
+          configMap:
+            name: nix-runner-configmap
+            items:
+              - key: nix.conf
+                path: nix.conf
+        - name: runner-secret
+          secret:
+            secretName: nix-runner-secret
+            items:
+              - key: .token
+                path: .token
+              - key: .token-new-repo
+                path: .token-new-repo

@@ -1,0 +1,16 @@
+# Backed up: the zips downloaded by hand cannot be downloaded again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: attic-data-pvc
+  namespace: forge
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+    recurring-job-group.longhorn.io/default: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi

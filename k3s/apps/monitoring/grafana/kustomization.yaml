@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - admin-secret.yaml
+  - helm-release.yaml
+  - ingress.yaml
+  - public-dashboards-job.yaml
+# No hash suffix: the grafana chart uses the ConfigMap name as is
+# (dashboardsConfigMaps)
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: grafana-dashboards
+    namespace: monitoring
+    files:
+      - dashboards/overview.json
+      - dashboards/web-services.json
+      - dashboards/gitops.json
+      - dashboards/storage.json
+      - dashboards/capacity.json
+      - dashboards/machines.json
+      - dashboards/security.json
+      - dashboards/apps.json
+      - dashboards/logs.json
+  - name: grafana-public-dashboards
+    namespace: monitoring
+    files:
+      - dashboards/public/forgejo.json
+      - dashboards/public/bookatlas.json

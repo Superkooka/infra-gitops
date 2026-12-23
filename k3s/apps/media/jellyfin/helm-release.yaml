@@ -1,0 +1,71 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin-helm-release
+  namespace: media
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: jellyfin
+      version: "3.7.0"
+      sourceRef:
+        kind: HelmRepository
+        name: jellyfin-helm-repository
+        namespace: flux-system
+      interval: 5m
+  values:
+    image:
+      repository: docker.io/jellyfin/jellyfin
+      tag: 10.11.11@sha256:aefb67e6a7ff1debdd154a78a7bbb780fd0c873d8639210a7f6a2016ad2b35db
+
+    runtimeClassName: nvidia
+    env:
+      NVIDIA_VISIBLE_DEVICES: "all"
+      NVIDIA_DRIVER_CAPABILITIES: "all"
+    jellyfin:
+      env:
+        - name: JELLYFIN_CONFIG_DIR
+          value: "/config"
+        - name: JELLYFIN_DATA_DIR
+          value: "/var/lib/jellyfin"
+        - name: JELLYFIN_LOG_DIR
+          value: "/var/log/jellyfin"
+
+    podSecurityContext:
+      runAsUser: 103
+      runAsGroup: 110
+      fsGroup: 110
+      supplementalGroups:
+        - 1001
+
+    persistence:
+      config:
+        enabled: true
+        existingClaim: jellyfin-config-pvc
+      media:
+        enabled: false
+
+    volumes:
+      - name: memory-cache
+        emptyDir:
+          medium: Memory
+      - name: data
+        persistentVolumeClaim:
+          claimName: jellyfin-data-pvc
+      - name: logs
+        persistentVolumeClaim:
+          claimName: jellyfin-logs-pvc
+      - name: media-raid
+        hostPath:
+          path: /mnt/md0
+
+    volumeMounts:
+      - name: memory-cache
+        mountPath: /var/cache/jellyfin
+      - name: data
+        mountPath: /var/lib/jellyfin
+      - name: logs
+        mountPath: /var/log/jellyfin
+      - name: media-raid
+        mountPath: /mnt/md0

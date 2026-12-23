@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pelican-wings
+  namespace: game
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pelican-wings
+  template:
+    metadata:
+      labels:
+        app: pelican-wings
+    spec:
+      containers:
+        - name: wings
+          image: ghcr.io/pelican/wings:v1.0.0@sha256:1e1fe92f8c2b2489b4eed0cb34f22cff7b16c4783bf50c367a28ab8d149aabd5
+          tty: true
+
+          env:
+            - name: TZ
+              value: "UTC"
+            - name: WINGS_UID
+              value: "988"
+            - name: WINGS_GID
+              value: "988"
+            - name: WINGS_USERNAME
+              value: "pelican"
+
+          ports:
+            - containerPort: 80
+              name: http
+            - containerPort: 2022
+              name: sftp
+
+          securityContext:
+            privileged: true
+
+          volumeMounts:
+            - name: pelican-wings-config
+              mountPath: /etc/pelican/
+            - name: pelican-wings-data
+              mountPath: /var/lib/pelican/
+            - name: pelican-wings-logs
+              mountPath: /var/log/pelican/
+            - name: pelican-docker-containers
+              mountPath: /var/lib/docker/containers/
+            - name: pelican-volume-data
+              mountPath: /var/lib/pelican/volumes
+            - name: pelican-volume-tmp
+              mountPath: /tmp/pelican/
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+
+      volumes:
+        - name: pelican-wings-config
+          hostPath:
+            path: /etc/pelican/
+        # - name: pelican-wings-config
+        #   persistentVolumeClaim:
+        #     claimName: pelican-wings-config-pvc
+        - name: pelican-wings-data
+          persistentVolumeClaim:
+            claimName: pelican-wings-data-pvc
+        - name: pelican-wings-logs
+          persistentVolumeClaim:
+            claimName: pelican-wings-logs-pvc
+        - name: pelican-docker-containers
+          hostPath:
+            path: /var/lib/docker/containers/
+        - name: pelican-volume-data
+          hostPath:
+            path: /var/lib/pelican/volumes
+        - name: pelican-volume-tmp
+          hostPath:
+            path: /tmp/pelican/
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+        - name: docker-containers
+          hostPath:
+            path: /var/lib/docker/containers/

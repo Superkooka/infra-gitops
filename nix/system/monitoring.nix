@@ -1,4 +1,4 @@
-# What the Prometheus and the Loki of the cluster (k3s/apps/base/monitoring) know of the hosts. On the
+# What the Prometheus and the Loki of the cluster (k3s/apps/monitoring) know of the hosts. On the
 # hosts rather than in the cluster: og-sentinel is out of it, and a node still says why its pods do
 # not start.
 {
@@ -118,7 +118,7 @@ in
   };
   environment.etc = {
     # Read rather than linked: the path of the repository changes with each commit.
-    "alloy/clean.alloy".text = builtins.readFile ../../k3s/apps/base/monitoring/alloy/clean.alloy;
+    "alloy/clean.alloy".text = builtins.readFile ../../k3s/apps/monitoring/alloy/clean.alloy;
     "alloy/journal.alloy".source = ./journal.alloy;
   };
 }

@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pelican-panel
+  namespace: game
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pelican-panel
+  template:
+    metadata:
+      labels:
+        app: pelican-panel
+    spec:
+      securityContext:
+        runAsUser: 82
+        runAsGroup: 82
+        fsGroup: 82
+
+      containers:
+        - name: pelican
+          image: ghcr.io/pelican/panel:v1.0.0@sha256:3d7cb56d01cf4f4e90a19a19db859d6606c439015e93bd792450eaa717a0fb17
+          env:
+            - name: APP_URL
+              value: "https://pelican.superkooka.com"
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: pelican-secret
+                  key: APP_KEY
+            - name: XDG_DATA_HOME
+              value: "/pelican-data"
+            - name: TZ
+              value: "Europe/Paris"
+            - name: BEHIND_PROXY
+              value: "true"
+            - name: TRUSTED_PROXY
+              value: "10.42.0.0/16"
+          ports:
+            - containerPort: 80
+              name: http
+          livenessProbe:
+            httpGet:
+              path: /up
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: pelican-data
+              mountPath: /pelican-data
+            - name: pelican-logs
+              mountPath: /var/www/html/storage/logs
+            - name: caddy-config
+              mountPath: /etc/caddy/Caddyfile
+              subPath: Caddyfile
+      volumes:
+        - name: pelican-data
+          persistentVolumeClaim:
+            claimName: pelican-data-pvc
+        - name: pelican-logs
+          persistentVolumeClaim:
+            claimName: pelican-logs-pvc
+        - name: caddy-config
+          configMap:
+            name: pelican-panel-caddy

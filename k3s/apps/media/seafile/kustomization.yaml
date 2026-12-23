@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - admin-secret.yaml
+  - deployment.yaml
+  - ingress.yaml
+  - mariadb-secret.yaml
+  - service.yaml
+  - volume.yaml

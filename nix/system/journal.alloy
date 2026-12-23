@@ -1,4 +1,4 @@
-// drop_info and clean come from k3s/apps/base/monitoring/alloy/clean.alloy.
+// drop_info and clean come from k3s/apps/monitoring/alloy/clean.alloy.
 
 loki.source.journal "host" {
 	// Also how long Loki can be down: past the limit of clean.alloy, a service that says a lot loses
