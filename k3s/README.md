@@ -31,17 +31,25 @@ changes in the cluster. To render it here:
 
 ### Data
 
-Flux deletes what leaves the repository, and Longhorn the data of a deleted volume. So every
-PersistentVolumeClaim, Namespace, DatabaseClaim and PostgresInstance carries:
+Two settings decide what happens to the data. `prune` is for what leaves the repository: Flux deletes
+it, so every PersistentVolumeClaim, Namespace, DatabaseClaim and PostgresInstance carries:
 
 ```yaml
 annotations:
   kustomize.toolkit.fluxcd.io/prune: disabled
 ```
 
-Removing one for good is then done by hand, with `kubectl delete`, once it is out of the repository.
-The volumes of the Helm charts (Grafana, Prometheus, Loki, PostgreSQL) are not covered: they belong to
-their HelmRelease.
+The reclaim policy is for a claim deleted from the cluster, by hand or by Helm. It comes from the
+StorageClass, when the volume is created:
+
+- `longhorn`, the default, and `nfs` keep the data (`Retain`).
+- `longhorn-ephemeral` deletes it (`Delete`): for what can be lost, such as logs and caches.
+
+Removing data for good is then done by hand, once it is out of the repository: `kubectl delete` the
+claim, then its PersistentVolume, then delete the volume in Longhorn, which holds the space until then.
+
+The claims of the Helm charts do not carry the annotation. Those of Grafana and Prometheus are deleted
+with their HelmRelease; those of Loki and PostgreSQL, made by a StatefulSet, stay.
 
 ## Monitoring
 

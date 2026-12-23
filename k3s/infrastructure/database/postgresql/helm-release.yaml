@@ -24,8 +24,6 @@ spec:
         existingSecret: postgresql-secret
 
       primary:
-        persistance:
-          existingClaim: postgres-data-pvc
         fips:
           openssl: "off"
         resources:

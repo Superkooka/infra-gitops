@@ -14,7 +14,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: longhorn
+  storageClassName: longhorn-ephemeral
   resources:
     requests:
       # A system is some 24 GiB. The flake update of nix-home keeps two, which share little when

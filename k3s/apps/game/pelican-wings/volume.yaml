@@ -24,7 +24,7 @@ metadata:
     recurring-job-group.longhorn.io/no-backup: enabled
 spec:
   accessModes: ["ReadWriteOnce"]
-  storageClassName: longhorn
+  storageClassName: longhorn-ephemeral
   resources:
     requests:
       storage: 1Gi

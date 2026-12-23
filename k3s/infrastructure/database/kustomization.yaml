@@ -3,6 +3,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - postgresql/secret.yaml
-  - postgresql/volume.yaml
   - postgresql/helm-release.yaml
   - postgresql/exporter.yaml
