@@ -7,11 +7,10 @@ on:
   pull_request:
     paths:
       - k3s/**
-      # The version of k3s, and so of Kubernetes, which the charts read
-      - nix/flake.lock
-      - nix/hosts/og-server/k3s.nix
+      # Read by k3s/cluster/home/flux/flux-system
+      - nix/**/*.asc
       - .forgejo/workflows/k3s-diff.yaml
-      - .forgejo/scripts/k3s-*.sh
+      - .forgejo/flate-supply.yaml
 
 concurrency:
   group: k3s-diff-${{ forgejo.ref }}
@@ -20,6 +19,11 @@ concurrency:
 env:
   NIX_CONFIG: |
     experimental-features = nix-command flakes
+  CLUSTER: k3s/cluster/home
+  # The checkout has no remote with the GitHub URL of the GitRepository
+  FLATE_SOURCE_ROOT: flux-system=.
+  # Follows nix/hosts/og-server/k3s.nix
+  KUBERNETES_VERSION: 1.37.3
 
 jobs:
   diff:
@@ -40,12 +44,40 @@ jobs:
       - name: Fetch the inputs
         run: .forgejo/scripts/flake-fetch.sh ./nix
 
+      - name: Install flate
+        uses: https://github.com/home-operations/flate/action@618e44b5785f81a16f64217f0323f0934d638580 # v0.8.2
+        with:
+          # renovate: datasource=github-releases depName=home-operations/flate
+          version: v0.8.2
+
+      # Not `flate diff`: it misses an app removed from cluster/home/apps.
       - name: Compare
-        # With pipefail
         shell: bash
         env:
           BASE: ${{ forgejo.event.pull_request.base.ref }}
-        run: .forgejo/scripts/k3s-diff.sh "origin/$BASE" | tee /tmp/k3s-diff.md
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          export FLATE_SUPPLY="$PWD/.forgejo/flate-supply.yaml"
+          git worktree add --quiet --detach "$work/base" "$(git merge-base "origin/$BASE" HEAD)"
+          render() { (cd "$1" && flate build --base= -p "$CLUSTER" --kube-version "$KUBERNETES_VERSION" --skip-kinds Secret); }
+
+          render "$work/base" > "$work/before.yaml"
+          render . > "$work/after.yaml"
+          nix shell --inputs-from ./nix nixpkgs#dyff --command dyff between --omit-header --output gitea \
+            --exclude-regexp '/metadata/labels/(helm\.sh/chart|app\.kubernetes\.io/version)$|/openAPIV3Schema/.*/description$' \
+            "$work/before.yaml" "$work/after.yaml" > "$work/diff"
+
+          {
+            if grep -q . "$work/diff"; then
+              printf '<details><summary>%s lines</summary>\n\n````diff\n' "$(wc -l < "$work/diff")"
+              head -c 100000 "$work/diff"
+              printf '\n````\n\n</details>\n'
+              if [ "$(wc -c < "$work/diff")" -gt 100000 ]; then echo "Cut: too long for a comment."; fi
+            else
+              echo "Nothing changes in the cluster."
+            fi
+          } > /tmp/k3s-diff.md
 
       - name: Comment
         shell: bash
