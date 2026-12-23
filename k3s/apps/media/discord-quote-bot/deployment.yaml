@@ -61,6 +61,16 @@ spec:
           ports:
             - containerPort: 9000
               name: interaction-api
+          readinessProbe:
+            tcpSocket:
+              port: 9000
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
 
           volumeMounts:
             - name: discord-quote-bot-storage

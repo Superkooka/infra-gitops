@@ -10,7 +10,7 @@ spec:
     name: prometheus-helm-repository
     namespace: flux-system
   values:
-    # No notification target yet (see Gotify in TODO.md)
+    # No notification target yet
     alertmanager:
       enabled: false
     prometheus-pushgateway:

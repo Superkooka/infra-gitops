@@ -4,4 +4,3 @@ resources:
   - cloudflare-prod-api-token-secret.yaml
   - letsencrypt-prod.yaml
   - letsencrypt-prod-dns01.yaml
-  - letsencrypt-staging.yaml

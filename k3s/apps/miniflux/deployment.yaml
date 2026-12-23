@@ -11,7 +11,7 @@ spec:
     matchLabels:
       app: miniflux
   strategy:
-    type: Recreate # not sure
+    type: Recreate
   template:
     metadata:
       labels:

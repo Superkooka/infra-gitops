@@ -38,6 +38,12 @@ spec:
             tcpSocket:
               port: 8080
             periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 192Mi
+            limits:
+              memory: 1Gi
           volumeMounts:
             - name: config
               mountPath: /etc/attic

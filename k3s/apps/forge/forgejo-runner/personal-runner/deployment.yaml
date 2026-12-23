@@ -45,6 +45,12 @@ spec:
             - name: runner-secret
               mountPath: /etc/runner-secret
               readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 1Gi
 
         - name: dind
           image: docker.io/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
@@ -73,6 +79,11 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             runAsNonRoot: true
+          readinessProbe:
+            exec:
+              command: ["docker", "info"]
+            periodSeconds: 30
+            timeoutSeconds: 10
           resources:
             requests:
               cpu: 100m

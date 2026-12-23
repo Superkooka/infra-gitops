@@ -3,4 +3,12 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - network-policy.yaml
-  - subid-configmap.yaml
+# /etc/subuid and /etc/subgid of the rootless images, by user. Theirs start at 100000, out of the 65536
+# ids of a pod with its own user namespace. All of those but 0, the root of the pod, and 1000, the user
+# itself, which is the root of the jobs: they then have the ids up to 65534, the nogroup that apt needs.
+configMapGenerator:
+  - name: ci-subid
+    namespace: forge
+    files:
+      - subid/rootless
+      - subid/user

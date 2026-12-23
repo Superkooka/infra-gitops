@@ -40,6 +40,16 @@ spec:
           securityContext:
             privileged: true
 
+          readinessProbe:
+            tcpSocket:
+              port: 80
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
           volumeMounts:
             - name: pelican-wings-config
               mountPath: /etc/pelican/
@@ -78,6 +88,3 @@ spec:
         - name: docker-sock
           hostPath:
             path: /var/run/docker.sock
-        - name: docker-containers
-          hostPath:
-            path: /var/lib/docker/containers/
