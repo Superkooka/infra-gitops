@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kanboard
+  namespace: kanboard
+  labels:
+    app: kanboard
+spec:
+  replicas: 1
+  # Never two versions on the same database
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kanboard
+  template:
+    metadata:
+      labels:
+        app: kanboard
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: setup
+          image: docker.io/kanboard/kanboard:v1.2.60@sha256:b6f8947d588fdb71e2bd7bca22cd9f07ca8b04366265fa20b81ca41b2cd628ce
+          command: ["php", "/etc/kanboard/setup.php"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kanboard
+              readOnly: true
+      containers:
+        - name: kanboard
+          image: docker.io/kanboard/kanboard:v1.2.60@sha256:b6f8947d588fdb71e2bd7bca22cd9f07ca8b04366265fa20b81ca41b2cd628ce
+          ports:
+            - name: http
+              containerPort: 80
+          securityContext:
+            allowPrivilegeEscalation: false
+            # Starts as root, then nginx and PHP switch to their own user
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "KILL", "NET_BIND_SERVICE", "SETGID", "SETUID"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          # Without the database: a restart would not bring it back
+          livenessProbe:
+            httpGet:
+              path: /robots.txt
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthcheck.php
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /var/www/app/config.php
+              subPath: config.php
+              readOnly: true
+            - name: config
+              mountPath: /etc/crontabs/nginx
+              subPath: crontab
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: kanboard-config

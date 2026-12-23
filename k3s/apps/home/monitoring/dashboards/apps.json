@@ -37,7 +37,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "PostgreSQL: Forgejo and Miniflux",
+      "title": "PostgreSQL: Forgejo, Kanboard and Miniflux",
       "collapsed": false,
       "panels": [],
       "gridPos": {

@@ -80,6 +80,9 @@ spec:
           # A site that does not exist: git-pages answers 404, Traefik 503 without it
           - targets: ["https://status.pages.forge.superkooka.com/"]
             labels: {service: Forgejo Pages, __param_module: http_service}
+          # Its pages answer 200 even without the database
+          - targets: ["https://kanban.superkooka.com/healthcheck.php"]
+            labels: {service: Kanboard, __param_module: http_ok}
           - targets: ["192.168.0.11:53"]
             labels: {service: DNS, __param_module: dns}
           - targets: ["192.168.0.11:1666"]

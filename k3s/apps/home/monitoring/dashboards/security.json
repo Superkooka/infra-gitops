@@ -341,7 +341,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (app) (count_over_time({app=~\"forgejo|grafana|miniflux|jellyfin|pelican-.+|seafile\"} |~ `(?i)failed authentication attempt|authentication_failed=true|(invalid|incorrect) username or password|password-auth|failed to validate user credentials` [$__auto]))",
+          "expr": "sum by (app) (count_over_time({app=~\"forgejo|grafana|kanboard|miniflux|jellyfin|pelican-.+|seafile\"} |~ `(?i)failed authentication attempt|authentication_failed=true|(invalid|incorrect) username or password|password-auth|failed to validate user credentials|authentication failure with IP address` [$__auto]))",
           "queryType": "range",
           "legendFormat": "{{app}}"
         }

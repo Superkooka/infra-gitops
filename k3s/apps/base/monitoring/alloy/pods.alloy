@@ -113,6 +113,16 @@ loki.process "services" {
 		drop_counter_reason = "dns_query"
 	}
 
+	// The errors of Kanboard, in lower case: clean.alloy sees no level there, and the next rule would take
+	// those of its nginx, which quote the request, for access logs.
+	stage.match {
+		selector = `{namespace="kanboard", level="unknown"} |~ "\\[(emerg|emergency|alert|crit|critical|error)\\]|PHP (Fatal|Parse) error"`
+
+		stage.static_labels {
+			values = {level = "error"}
+		}
+	}
+
 	// Access logs without a level: Traefik counts the requests already.
 	stage.match {
 		selector            = `{level="unknown"} |~ "\"(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|PROPFIND|REPORT) [^\"]*\""`
@@ -152,10 +162,49 @@ loki.process "services" {
 		}
 	}
 
+	// Who failed to log in, and what the tasks say when a notification or an action fails.
+	stage.match {
+		selector = `{namespace="kanboard"}`
+
+		// The messages of PHP, that nginx says again.
+		stage.drop {
+			expression          = "FastCGI sent in stderr"
+			drop_counter_reason = "repeated"
+		}
+
+		stage.drop {
+			expression          = `\[(?:debug|info|notice)\]`
+			drop_counter_reason = "info"
+		}
+
+		//   user bob authentication failure with    API authentication failure for bob    Account locked: bob
+		stage.replace {
+			expression = `(?:\buser (.+) authentication failure with|(?:authentication failure for|Account locked:|user profile:) (.+?)"?$)`
+			replace    = "<user>"
+		}
+
+		//   External login refused for "bob":       External user "bob" not linked
+		stage.replace {
+			expression = `External (?:login refused for|user) "(.+?)"(?:: | not linked)`
+			replace    = "<user>"
+		}
+
+		//   JobHandler::executeJob => {"class":"...","params":[the whole task]}
+		stage.replace {
+			expression = `::\w+ => (\{.*)`
+			replace    = "<task>"
+		}
+
+		stage.replace {
+			expression = `The column (.+) is not present|unable to resolve (.+)`
+			replace    = "<name>"
+		}
+	}
+
 	// The services that hold the data of their users, and Traefik in front of them: no path either,
 	// which names private repositories, files, films.
 	stage.match {
-		selector = `{namespace=~"forge|game|kube-system|media|miniflux|network|social"}`
+		selector = `{namespace=~"forge|game|kanboard|kube-system|media|miniflux|network|social"}`
 
 		//   https://host/<path>
 		stage.replace {

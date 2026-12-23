@@ -1,0 +1,1 @@
+# Replaces the daily job of the image, whose errors go to /dev/null: see cronjob.yaml
