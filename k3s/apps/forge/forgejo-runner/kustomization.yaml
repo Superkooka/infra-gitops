@@ -2,16 +2,28 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - configmap.yaml
   - deployment.yaml
   - network-policy.yaml
   - runner-secret.yaml
   - personal-runner
   - nix-runner
   - nix-runner/attic-secret.yaml
-  - nix-runner/configmap.yaml
   - nix-runner/runner-secret.yaml
   - nix-runner/volume.yaml
   - nix-runner-wow-addons
-  - nix-runner-wow-addons/configmap.yaml
   - nix-runner-wow-addons/volume.yaml
+configMapGenerator:
+  - name: runner-configmap
+    namespace: forge
+    files:
+      - config.yaml
+  - name: nix-runner-configmap
+    namespace: forge
+    files:
+      - nix-runner/config.yaml
+      - nix-runner/nix.conf
+  - name: nix-runner-wow-addons-configmap
+    namespace: forge
+    files:
+      - nix-runner-wow-addons/config.yaml
+      - nix-runner-wow-addons/nix.conf

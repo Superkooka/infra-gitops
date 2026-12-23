@@ -3,7 +3,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - buildkit
-  - configmap.yaml
   - deployment.yaml
   - network-policy.yaml
   - runner-secret.yaml
+configMapGenerator:
+  - name: personal-runner-configmap
+    namespace: forge
+    files:
+      - config.yaml

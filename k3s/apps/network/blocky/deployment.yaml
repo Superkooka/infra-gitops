@@ -19,8 +19,6 @@ spec:
       labels:
         app: blocky
       annotations:
-        # Change this value to restart the pods after a config change
-        config-hash: "v2"
         prometheus.io/scrape: "true"
         prometheus.io/port: "4000"
     spec:
