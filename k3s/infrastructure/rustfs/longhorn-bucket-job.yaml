@@ -1,0 +1,64 @@
+# The bucket of the Longhorn backups, and the only account that reads and writes it. Running it again
+# changes nothing, except the key when the Secret has a new one.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: longhorn-bucket
+  namespace: rustfs
+  annotations:
+    # A job is immutable: Flux replaces it, which runs it again.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: longhorn-bucket
+          image: docker.io/rustfs/rc:v0.1.40@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43
+          imagePullPolicy: IfNotPresent
+          command:
+            - "/bin/sh"
+            - "-euc"
+            - |
+              rc alias set rustfs http://rustfs-svc.rustfs.svc:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"
+              rc bucket create --ignore-existing rustfs/longhorn-backups
+              rc admin policy create rustfs longhorn-backups /etc/longhorn/policy.json
+              rc admin user add rustfs "$AWS_ACCESS_KEY_ID" --secret-from-env AWS_SECRET_ACCESS_KEY
+              rc admin policy attach rustfs longhorn-backups --user "$AWS_ACCESS_KEY_ID"
+          env:
+            - name: HOME
+              value: /tmp
+          envFrom:
+            - secretRef:
+                name: rustfs-console-login-secret
+            - secretRef:
+                name: longhorn-bucket-secret
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: policy
+              mountPath: /etc/longhorn
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: policy
+          configMap:
+            name: longhorn-policy

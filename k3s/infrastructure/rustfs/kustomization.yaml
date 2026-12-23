@@ -3,5 +3,12 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - console-login-secret.yaml
+  - longhorn-bucket-secret.yaml
   - volume.yaml
   - helm-release.yaml
+  - longhorn-bucket-job.yaml
+configMapGenerator:
+  - name: longhorn-policy
+    namespace: rustfs
+    files:
+      - policy.json=longhorn-policy.json
