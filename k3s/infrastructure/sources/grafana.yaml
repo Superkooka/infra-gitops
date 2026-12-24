@@ -8,8 +8,8 @@ spec:
   # https://github.com/grafana-community/helm-charts/pkgs/container/helm-charts%2Fgrafana
   url: oci://ghcr.io/grafana-community/helm-charts/grafana
   ref:
-    tag: 15.5.3
-    digest: sha256:1522730808cfa3556726d9979bfb59184961b08228f7042d0474c254f8a677ba
+    tag: 15.5.4
+    digest: sha256:bd67da38363d2b79a5a742a59a89bb3eb02d3b9f3e387f05a5ce43cece2609d3
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
@@ -24,8 +24,8 @@ spec:
   # https://github.com/grafana-community/helm-charts/pkgs/container/helm-charts%2Floki
   url: oci://ghcr.io/grafana-community/helm-charts/loki
   ref:
-    tag: 22.6.0
-    digest: sha256:cbb4a3f84a2b6e8f572858b8af6ad4965d9f3cba852f43f5be030c8a9756a929
+    tag: 22.6.1
+    digest: sha256:9d7a05701f2f34c531fe686843c60f707f8f1370de3703e26ecf5d6f993d4a28
   # https://github.com/fluxcd/source-controller/issues/1932
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
