@@ -1,5 +1,5 @@
 # The pods that run the code of the workflows, pull requests included: the Internet and the forge,
-# nothing else of the cluster, of the node (NFS, kubelet, API) nor of the local network. Nothing
+# nothing else of the cluster, of the node (kubelet, API) nor of the local network. Nothing
 # reaches them either. The network-policy.yaml of a runner adds its builder.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

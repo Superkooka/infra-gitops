@@ -25,20 +25,18 @@
     "fs.inotify.max_user_watches" = 1048576;
   };
 
-  # Longhorn runs iscsiadm, mount.nfs (backups) and fsck in the namespace of the host, with a PATH of
-  # a usual distribution.
+  # Longhorn runs iscsiadm and fsck in the namespace of the host, with a PATH of a usual distribution.
   services.openiscsi = {
     enable = true;
     name = "iqn.2016-04.com.open-iscsi:og-server";
   };
-  environment.systemPackages = [ pkgs.nfs-utils ];
   systemd.tmpfiles.rules = [
     "L+ /usr/local/bin - - - - /run/current-system/sw/bin/"
     "h /var/lib/longhorn - - - - +C"
   ];
 
   networking.firewall = {
-    # The pods reach the host (NFS, kubelet, API).
+    # The pods reach the host (kubelet, API).
     trustedInterfaces = [
       "cni0"
       "flannel.1"

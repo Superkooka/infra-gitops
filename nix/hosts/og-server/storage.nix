@@ -25,39 +25,9 @@ in
     ];
   };
 
-  # Without the array, k3s and NFS would write in the empty directory of the reset /, and Jellyfin
-  # or Longhorn would see the media and the backups gone: they wait for it instead.
+  # Without the array, RustFS would write in the empty directory of the reset /, and Jellyfin or
+  # Longhorn would see the media and the backups gone: k3s waits for it instead.
   systemd.services.k3s.unitConfig.RequiresMountsFor = [ "/mnt/md0" ];
-  systemd.services.nfs-server.unitConfig.RequiresMountsFor = [ "/mnt/md0" ];
-
-  # NFS 4 only, on a single port, without rpcbind, mountd nor statd: Longhorn and the provisioner
-  # mount in 4.2.
-  services.nfs = {
-    server = {
-      enable = true;
-      exports =
-        let
-          options = "rw,sync,no_subtree_check,no_root_squash";
-          clients = "127.0.0.1(${options}) 10.42.0.0/16(${options}) 192.168.0.0/24(${options})";
-        in
-        ''
-          /mnt/md0/longhorn-backups ${clients}
-          /mnt/md0/rustfs           ${clients}
-        '';
-    };
-    settings.nfsd = {
-      vers3 = false;
-      vers4 = true;
-      "vers4.0" = false;
-      "vers4.1" = true;
-      "vers4.2" = true;
-    };
-  };
-  # The pods reach it through cni0, trusted by k3s.nix.
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s 192.168.0.0/24 --dport 2049 -j nixos-fw-accept
-  '';
-  environment.persistence."/persist".directories = [ "/var/lib/nfs" ];
 
   services.smartd = {
     enable = true;

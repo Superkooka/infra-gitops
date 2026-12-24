@@ -1,4 +1,4 @@
-# A fixed address: the manifests of the cluster point to it (NFS, the LoadBalancer of Traefik).
+# A fixed address: the manifests of the cluster point to it (the LoadBalancer of Traefik).
 {
   networking.useNetworkd = true;
 

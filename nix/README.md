@@ -18,7 +18,7 @@ In this directory:
   architecture (`nixpkgs.hostPlatform`) and the network stay in the host.
 - `hosts/og-server/`: its disks (`disko.nix`), boot (`boot.nix`), network, and what it runs for the
   cluster: k3s and the host side of Longhorn (`k3s.nix`), the GPU (`nvidia.nix`), the Docker of
-  Pelican Wings (`pelican.nix`), the RAID and its NFS exports (`storage.nix`).
+  Pelican Wings (`pelican.nix`), the RAID (`storage.nix`).
 - `hosts/og-sentinel/`: its SD card (`sd-card.nix`) and the list of its mirrors (`mirrors.nix`).
 - `modules/nixos/root-reset.nix`: the reset of `/` at each boot.
 - `modules/nixos/git-mirrors.nix`: mirrors of git repositories fetched on a schedule, with cgit.

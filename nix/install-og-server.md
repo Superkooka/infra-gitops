@@ -16,7 +16,7 @@ reboot.
 Created at install: `/persist/etc/ssh/initrd_ssh_host_ed25519_key`, the host key of the SSH of the
 initrd, and `/persist/passwords/kooka` (`mkpasswd -m yescrypt`, mode 600).
 
-1. **Back up** the Longhorn volumes to the NFS of the RAID.
+1. **Back up** the Longhorn volumes to the RAID.
 2. **On Debian**: `systemctl disable --now k3s docker`, `k3s-killall.sh`, then the state above and a
    clone of this repository, `nix/` committed, copied to `/mnt/md0/migration`
    (`rsync -aHAXS --numeric-ids`).

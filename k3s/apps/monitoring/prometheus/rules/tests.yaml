@@ -50,7 +50,7 @@ tests:
       - {series: 'node_memory_MemTotal_bytes{instance="og-server"}', values: 100x200}
       - {series: 'up{job="node", instance="og-sentinel"}', values: 0x200}
       - {series: 'up{job="longhorn", instance="10.42.0.48:9500"}', values: 0x200}
-      - {series: 'node_systemd_unit_state{instance="og-server", name="nfs-server.service", state="failed"}', values: 1x200}
+      - {series: 'node_systemd_unit_state{instance="og-server", name="smartd.service", state="failed"}', values: 1x200}
       - {series: 'node_hwmon_temp_celsius{instance="og-sentinel", chip="cpu", sensor="temp1"}', values: 78x200}
       - {series: 'node_hwmon_in_lcrit_alarm_volts{instance="og-sentinel", chip="soc:firmware_raspberrypi_hwmon", sensor="in0"}', values: 0.001 0x199}
       - {series: 'prometheus_tsdb_compactions_failed_total', values: 0x100 1x100}
@@ -88,7 +88,7 @@ tests:
           - {value: 1, labels: 'problem{severity="warning", problem="Volume almost full", target="game/wings"}'}
           - {value: 1, labels: 'problem{severity="warning", problem="Memory almost full", target="og-server"}'}
           - {value: 1, labels: 'problem{severity="critical", problem="Machine out of reach", target="og-sentinel"}'}
-          - {value: 1, labels: 'problem{severity="warning", problem="System service failed", target="og-server nfs-server.service"}'}
+          - {value: 1, labels: 'problem{severity="warning", problem="System service failed", target="og-server smartd.service"}'}
           - {value: 1, labels: 'problem{severity="warning", problem="Too hot", target="og-sentinel"}'}
           - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="longhorn 10.42.0.48:9500"}'}
           - {value: 1, labels: 'problem{severity="warning", problem="Metrics not collected", target="blackbox"}'}
