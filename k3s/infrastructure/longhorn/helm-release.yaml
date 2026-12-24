@@ -16,7 +16,9 @@ spec:
       version: 1.13.1
   values:
     defaultBackupStore:
-      backupTarget: "nfs://192.168.0.11:/mnt/md0/longhorn-backups"
+      # RustFS. Its bucket and its key: ../rustfs/longhorn-bucket-job.yaml
+      backupTarget: s3://longhorn-backups@us-east-1/home/
+      backupTargetCredentialSecret: rustfs-backup-secret
     defaultSettings:
       defaultReplicaCount: 1 # single node
       storageMinimalAvailablePercentage: 0

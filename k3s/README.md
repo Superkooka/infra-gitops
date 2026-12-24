@@ -55,6 +55,12 @@ claim, then its PersistentVolume, then delete the volume in Longhorn, which hold
 The claims of the Helm charts do not carry the annotation. Those of Grafana and Prometheus are deleted
 with their HelmRelease; those of Loki and PostgreSQL, made by a StatefulSet, stay.
 
+Longhorn makes a snapshot each night and a backup each week, in RustFS, thus on the RAID. A volume that
+can be lost opts out with the label `recurring-job-group.longhorn.io/no-backup`. On a new cluster, RustFS
+has to run before a restore. To move the backups elsewhere, change the target in
+`infrastructure/longhorn/helm-release.yaml` and the key in `infrastructure/longhorn-config`: Longhorn does
+not encrypt them.
+
 ## Monitoring
 
 Grafana reads the metrics of Prometheus and the logs of Loki, both kept 30 days

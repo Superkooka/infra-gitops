@@ -104,7 +104,7 @@
       "id": 2,
       "type": "stat",
       "title": "Backup disk",
-      "description": "Longhorn cannot reach /mnt/md0 by NFS: no backup is made any more.",
+      "description": "Longhorn cannot reach RustFS: no backup is made any more.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
