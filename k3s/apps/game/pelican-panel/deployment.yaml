@@ -23,7 +23,7 @@ spec:
 
       containers:
         - name: pelican
-          image: ghcr.io/pelican/panel:v1.0.0@sha256:3d7cb56d01cf4f4e90a19a19db859d6606c439015e93bd792450eaa717a0fb17
+          image: ghcr.io/pelican/panel:v1.0.1@sha256:b23be40dc1c0f145c1d63d05003fe66607279d18a7881fe88df31ad6cb14f8fa
           env:
             - name: APP_URL
               value: "https://pelican.superkooka.com"
