@@ -125,7 +125,7 @@ spec:
               mountPath: /var/lib/mysql
 
         - name: valkey
-          image: valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+          image: valkey/valkey:9.2.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
           ports:
             - containerPort: 6379
           args:
@@ -134,7 +134,7 @@ spec:
             - "1"
 
         - name: memcached
-          image: memcached:1.6.47@sha256:ed98d8c6584b23781d512ca3917fca3ea2bb6727a2d0c8c5cccbae1205e642d0
+          image: memcached:1.6.47@sha256:7556bda7586467eb8af585e31bb15d105885ca3aab93e4f60c05178e3ca733ea
           ports:
             - containerPort: 11211
           args:

@@ -20,7 +20,7 @@ jobs:
     # Not `docker`, which a runner shared with other users has too.
     runs-on: personal
     container:
-      image: node:26.15.1-trixie@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f
+      image: node:26.15.1-trixie@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
 
     env:
       OUTPUT_DIR: /tmp/flux-upgrade
