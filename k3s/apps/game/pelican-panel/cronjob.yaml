@@ -18,7 +18,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: scheduler
-              image: ghcr.io/pelican/panel:v1.0.1@sha256:b23be40dc1c0f145c1d63d05003fe66607279d18a7881fe88df31ad6cb14f8fa
+              image: ghcr.io/pelican/panel:v1.0.1@sha256:52f8f37351245bf7f8d6ac9a719f6797bf2025399c5116e4f31cc54716f8482f
               command: ["php", "/var/www/html/artisan", "schedule:run"]
               env:
                 - name: XDG_DATA_HOME
