@@ -10,7 +10,7 @@ jobs:
     # Not `docker`, which a runner shared with other users has too.
     runs-on: personal
     container:
-      image: renovate/renovate:45.47.5-full@sha256:a6a68ba2e691d7f46dc71a6c1c687f8d6ca8a925cb2c893236b5ee0bfa9e4831
+      image: renovate/renovate:45.49.4-full@sha256:895b820381d84016ca7106bce6352f3566e7d468aee472c1488ad619e2d91358
 
     steps:
       - name: Run Renovate
